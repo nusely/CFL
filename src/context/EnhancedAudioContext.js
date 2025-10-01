@@ -1,0 +1,488 @@
+import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+// import { Audio } from 'expo-av';
+import * as FileSystem from 'expo-file-system';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Alert } from 'react-native';
+import LocalAnalyticsService from '../services/LocalAnalyticsService';
+import AudioManagementService from '../services/AudioManagementService';
+
+const AudioContext = createContext();
+
+export const useAudio = () => {
+  const context = useContext(AudioContext);
+  if (!context) {
+    throw new Error('useAudio must be used within an AudioProvider');
+  }
+  return context;
+};
+
+export const AudioProvider = ({ children }) => {
+  // Audio state
+  const [sound, setSound] = useState(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [currentHymn, setCurrentHymn] = useState(null);
+  const [playbackPosition, setPlaybackPosition] = useState(0);
+  const [playbackDuration, setPlaybackDuration] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1.0);
+  const [volume, setVolume] = useState(1.0);
+  const [isMuted, setIsMuted] = useState(false);
+  
+  // Download state
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadedAudios, setDownloadedAudios] = useState({});
+  
+  // Queue state
+  const [playQueue, setPlayQueue] = useState([]);
+  const [currentQueueIndex, setCurrentQueueIndex] = useState(0);
+  const [repeatMode, setRepeatMode] = useState('none'); // 'none', 'one', 'all'
+  const [shuffleMode, setShuffleMode] = useState(false);
+  
+  // UI state
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const positionUpdateInterval = useRef(null);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    loadDownloadedAudios();
+    return () => {
+      if (positionUpdateInterval.current) {
+        clearInterval(positionUpdateInterval.current);
+      }
+      if (audioRef.current) {
+        audioRef.current.unloadAsync();
+      }
+    };
+  }, []);
+
+  // Load downloaded audios from storage
+  const loadDownloadedAudios = async () => {
+    try {
+      const audios = await AsyncStorage.getItem('downloadedAudios');
+      if (audios) {
+        setDownloadedAudios(JSON.parse(audios));
+      }
+    } catch (error) {
+      console.error('Failed to load downloaded audios:', error);
+    }
+  };
+
+  // Save downloaded audios to storage
+  const saveDownloadedAudios = async (audios) => {
+    try {
+      await AsyncStorage.setItem('downloadedAudios', JSON.stringify(audios));
+    } catch (error) {
+      console.error('Failed to save downloaded audios:', error);
+    }
+  };
+
+  // Start position tracking
+  const startPositionTracking = () => {
+    if (positionUpdateInterval.current) {
+      clearInterval(positionUpdateInterval.current);
+    }
+    
+    positionUpdateInterval.current = setInterval(async () => {
+      if (audioRef.current && isPlaying) {
+        try {
+          const status = await audioRef.current.getStatusAsync();
+          if (status.isLoaded) {
+            setPlaybackPosition(status.positionMillis || 0);
+            setPlaybackDuration(status.durationMillis || 0);
+          }
+        } catch (error) {
+          console.error('Error getting playback position:', error);
+        }
+      }
+    }, 1000);
+  };
+
+  // Stop position tracking
+  const stopPositionTracking = () => {
+    if (positionUpdateInterval.current) {
+      clearInterval(positionUpdateInterval.current);
+      positionUpdateInterval.current = null;
+    }
+  };
+
+  // Play hymn
+  const playHymn = async (hymn, options = {}) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      // Stop current audio
+      if (audioRef.current) {
+        await audioRef.current.unloadAsync();
+      }
+
+      // Set current hymn
+      setCurrentHymn(hymn);
+      setPlaybackPosition(0);
+
+      // Get audio file path
+      let audioUri = hymn.audioFile;
+      if (isAudioDownloaded(hymn.id)) {
+        audioUri = downloadedAudios[hymn.id];
+      } else {
+        // Generate audio URL using AudioManagementService
+        try {
+          audioUri = AudioManagementService.getAudioUrl(hymn);
+          console.log('🎵 Generated audio URL:', audioUri);
+        } catch (error) {
+          console.error('Failed to generate audio URL:', error);
+          throw new Error('Audio file not available');
+        }
+      }
+
+      if (!audioUri) {
+        throw new Error('Audio file not available');
+      }
+
+      // Create and load sound
+      const { sound: newSound } = await Audio.Sound.createAsync(
+        { uri: audioUri },
+        {
+          shouldPlay: true,
+          isLooping: false,
+          volume: isMuted ? 0 : volume,
+          rate: playbackRate,
+        }
+      );
+
+      audioRef.current = newSound;
+      setSound(newSound);
+      setIsPlaying(true);
+      setIsPaused(false);
+
+      // Track play event for analytics
+      await LocalAnalyticsService.trackPlay(hymn.id);
+
+      // Start position tracking
+      startPositionTracking();
+
+      // Set up status update listener
+      newSound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded) {
+          setPlaybackPosition(status.positionMillis || 0);
+          setPlaybackDuration(status.durationMillis || 0);
+          
+          if (status.didJustFinish) {
+            handlePlaybackEnd();
+          }
+        }
+      });
+
+    } catch (error) {
+      console.error('Error playing hymn:', error);
+      setError(error.message);
+      Alert.alert('Playback Error', `Failed to play hymn: ${error.message}`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Pause playback
+  const pauseHymn = async () => {
+    try {
+      if (audioRef.current) {
+        await audioRef.current.pauseAsync();
+        setIsPlaying(false);
+        setIsPaused(true);
+        stopPositionTracking();
+      }
+    } catch (error) {
+      console.error('Error pausing hymn:', error);
+    }
+  };
+
+  // Resume playback
+  const resumeHymn = async () => {
+    try {
+      if (audioRef.current) {
+        await audioRef.current.playAsync();
+        setIsPlaying(true);
+        setIsPaused(false);
+        startPositionTracking();
+      }
+    } catch (error) {
+      console.error('Error resuming hymn:', error);
+    }
+  };
+
+  // Stop playback
+  const stopHymn = async () => {
+    try {
+      if (audioRef.current) {
+        await audioRef.current.stopAsync();
+        await audioRef.current.unloadAsync();
+        audioRef.current = null;
+      }
+      
+      // Always reset state, even if no audio was playing
+      setSound(null);
+      setIsPlaying(false);
+      setIsPaused(false);
+      setPlaybackPosition(0);
+      setCurrentHymn(null);
+      stopPositionTracking();
+    } catch (error) {
+      console.error('Error stopping hymn:', error);
+      // Even if there's an error, reset the state
+      setSound(null);
+      setIsPlaying(false);
+      setIsPaused(false);
+      setPlaybackPosition(0);
+      setCurrentHymn(null);
+      stopPositionTracking();
+    }
+  };
+
+  // Seek to position
+  const seekTo = async (positionMillis) => {
+    try {
+      if (audioRef.current) {
+        await audioRef.current.setPositionAsync(positionMillis);
+        setPlaybackPosition(positionMillis);
+      }
+    } catch (error) {
+      console.error('Error seeking:', error);
+    }
+  };
+
+  // Set playback rate
+  const setRate = async (rate) => {
+    try {
+      setPlaybackRate(rate);
+      if (audioRef.current) {
+        await audioRef.current.setRateAsync(rate, true);
+      }
+    } catch (error) {
+      console.error('Error setting playback rate:', error);
+    }
+  };
+
+  // Set volume
+  const setVolumeLevel = async (vol) => {
+    try {
+      setVolume(vol);
+      if (audioRef.current) {
+        await audioRef.current.setVolumeAsync(vol);
+      }
+    } catch (error) {
+      console.error('Error setting volume:', error);
+    }
+  };
+
+  // Toggle mute
+  const toggleMute = async () => {
+    try {
+      const newMuted = !isMuted;
+      setIsMuted(newMuted);
+      if (audioRef.current) {
+        await audioRef.current.setVolumeAsync(newMuted ? 0 : volume);
+      }
+    } catch (error) {
+      console.error('Error toggling mute:', error);
+    }
+  };
+
+  // Handle playback end
+  const handlePlaybackEnd = () => {
+    setIsPlaying(false);
+    setIsPaused(false);
+    stopPositionTracking();
+    
+    // Handle repeat modes
+    if (repeatMode === 'one') {
+      // Repeat current hymn
+      if (currentHymn) {
+        playHymn(currentHymn);
+      }
+    } else if (repeatMode === 'all' && playQueue.length > 0) {
+      // Go to next hymn in queue
+      playNext();
+    } else if (playQueue.length > 0) {
+      // Play next hymn
+      playNext();
+    }
+  };
+
+  // Play next hymn in queue
+  const playNext = async () => {
+    if (playQueue.length === 0) return;
+    
+    const nextIndex = (currentQueueIndex + 1) % playQueue.length;
+    setCurrentQueueIndex(nextIndex);
+    
+    if (nextIndex < playQueue.length) {
+      await playHymn(playQueue[nextIndex]);
+    }
+  };
+
+  // Play previous hymn in queue
+  const playPrevious = async () => {
+    if (playQueue.length === 0) return;
+    
+    const prevIndex = currentQueueIndex > 0 ? currentQueueIndex - 1 : playQueue.length - 1;
+    setCurrentQueueIndex(prevIndex);
+    
+    if (prevIndex >= 0) {
+      await playHymn(playQueue[prevIndex]);
+    }
+  };
+
+  // Add hymn to queue
+  const addToQueue = (hymn) => {
+    setPlayQueue(prev => [...prev, hymn]);
+  };
+
+  // Remove hymn from queue
+  const removeFromQueue = (index) => {
+    setPlayQueue(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Clear queue
+  const clearQueue = () => {
+    setPlayQueue([]);
+    setCurrentQueueIndex(0);
+  };
+
+  // Download audio for offline use
+  const downloadAudio = async (hymn) => {
+    try {
+      setIsDownloading(true);
+      
+      if (!hymn.audioFile) {
+        throw new Error('No audio file available for this hymn');
+      }
+
+      const fileName = `hymn_${hymn.id}.mp3`;
+      const localUri = `${FileSystem.documentDirectory}${fileName}`;
+      
+      const downloadResult = await FileSystem.downloadAsync(
+        hymn.audioFile,
+        localUri
+      );
+
+      if (downloadResult.status === 200) {
+        const newDownloadedAudios = {
+          ...downloadedAudios,
+          [hymn.id]: downloadResult.uri
+        };
+        
+        setDownloadedAudios(newDownloadedAudios);
+        await saveDownloadedAudios(newDownloadedAudios);
+        
+        Alert.alert('Download Complete', 'Audio downloaded for offline use');
+      } else {
+        throw new Error('Download failed');
+      }
+    } catch (error) {
+      console.error('Download error:', error);
+      Alert.alert('Download Error', `Failed to download audio: ${error.message}`);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Delete downloaded audio
+  const deleteDownloadedAudio = async (hymnId) => {
+    try {
+      if (downloadedAudios[hymnId]) {
+        await FileSystem.deleteAsync(downloadedAudios[hymnId]);
+        
+        const newDownloadedAudios = { ...downloadedAudios };
+        delete newDownloadedAudios[hymnId];
+        
+        setDownloadedAudios(newDownloadedAudios);
+        await saveDownloadedAudios(newDownloadedAudios);
+        
+        Alert.alert('Deleted', 'Audio removed from device');
+      }
+    } catch (error) {
+      console.error('Delete error:', error);
+      Alert.alert('Delete Error', 'Failed to delete audio file');
+    }
+  };
+
+  // Check if audio is downloaded
+  const isAudioDownloaded = (hymnId) => {
+    return downloadedAudios[hymnId] !== undefined;
+  };
+
+  // Get progress percentage
+  const getProgressPercentage = () => {
+    if (playbackDuration === 0) return 0;
+    return (playbackPosition / playbackDuration) * 100;
+  };
+
+  // Format time
+  const formatTime = (milliseconds) => {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  const value = {
+    // Audio state
+    sound,
+    isPlaying,
+    isPaused,
+    currentHymn,
+    playbackPosition,
+    playbackDuration,
+    playbackRate,
+    volume,
+    isMuted,
+    isLoading,
+    error,
+    
+    // Queue state
+    playQueue,
+    currentQueueIndex,
+    repeatMode,
+    shuffleMode,
+    
+    // Download state
+    isDownloading,
+    downloadedAudios,
+    
+    // Audio controls
+    playHymn,
+    pauseHymn,
+    resumeHymn,
+    stopHymn,
+    seekTo,
+    setRate,
+    setVolumeLevel,
+    toggleMute,
+    
+    // Queue controls
+    addToQueue,
+    removeFromQueue,
+    clearQueue,
+    playNext,
+    playPrevious,
+    setRepeatMode,
+    setShuffleMode,
+    
+    // Download controls
+    downloadAudio,
+    deleteDownloadedAudio,
+    isAudioDownloaded,
+    
+    // Utility functions
+    getProgressPercentage,
+    formatTime,
+  };
+
+  return (
+    <AudioContext.Provider value={value}>
+      {children}
+    </AudioContext.Provider>
+  );
+};

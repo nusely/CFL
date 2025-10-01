@@ -1,0 +1,19 @@
+{
+  "collections": {
+    "LIS": {
+      "name": "Lives in Song",
+      "count": 147,
+      "file": "lis-hymns.json"
+    },
+    "TAB": {
+      "name": "The Ancient Book",
+      "count": 3,
+      "file": "tab-hymns.json"
+    },
+    "Others": {
+      "name": "Other Hymns",
+      "count": 0,
+      "file": "others-hymns.json"
+    }
+  }
+}
