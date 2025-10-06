@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Upload, Database, Users, Music, Home, Settings, BarChart3, FileText, Plus, Search, Bell } from 'lucide-react';
 import Head from 'next/head';
+import AddHymnModal from '../components/AddHymnModal';
 
 export default function AdminPanel() {
   const [hymns, setHymns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMenu, setActiveMenu] = useState('dashboard');
+  const [showAddHymnModal, setShowAddHymnModal] = useState(false);
   const [stats, setStats] = useState({
     totalHymns: 0,
     totalUsers: 0,
@@ -32,13 +34,13 @@ export default function AdminPanel() {
       if (hymnsError) throw hymnsError;
 
       // Load stats
-      const { data: usersData } = await supabase
+      const { count: usersCount } = await supabase
         .from('users')
-        .select('id', { count: 'exact' });
+        .select('*', { count: 'exact', head: true });
 
-      const { data: favoritesData } = await supabase
+      const { count: favoritesCount } = await supabase
         .from('user_favorites')
-        .select('id', { count: 'exact' });
+        .select('*', { count: 'exact', head: true });
 
       // Calculate collection stats
       const collections = {};
@@ -52,14 +54,30 @@ export default function AdminPanel() {
       setHymns(hymnsData || []);
       setStats({
         totalHymns: hymnsData?.length || 0,
-        totalUsers: usersData?.length || 0,
-        totalFavorites: favoritesData?.length || 0,
+        totalUsers: usersCount || 0,
+        totalFavorites: favoritesCount || 0,
         collections
       });
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const saveHymn = async (hymnData) => {
+    try {
+      const { data, error } = await supabase
+        .from('hymns')
+        .insert([hymnData]);
+
+      if (error) throw error;
+      
+      alert('✅ Hymn added successfully!');
+      await loadData(); // Refresh data
+    } catch (error) {
+      console.error('Error saving hymn:', error);
+      alert('❌ Error saving hymn: ' + error.message);
     }
   };
 
@@ -197,13 +215,22 @@ export default function AdminPanel() {
                   />
                 </div>
                 
-                {/* Upload Button */}
+                {/* Add Hymn Button */}
                 <button
-                  onClick={() => document.getElementById('fileInput').click()}
+                  onClick={() => setShowAddHymnModal(true)}
                   className="btn-primary"
                 >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Hymn</span>
+                </button>
+
+                {/* Upload JSON Button */}
+                <button
+                  onClick={() => document.getElementById('fileInput').click()}
+                  className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2 font-medium"
+                >
                   <Upload className="w-4 h-4" />
-                  <span>Upload Hymns</span>
+                  <span>Upload JSON</span>
                 </button>
                 <input
                   id="fileInput"
@@ -377,6 +404,13 @@ export default function AdminPanel() {
           </div>
         </main>
       </div>
+
+      {/* Add Hymn Modal */}
+      <AddHymnModal
+        isOpen={showAddHymnModal}
+        onClose={() => setShowAddHymnModal(false)}
+        onSave={saveHymn}
+      />
     </>
   );
 }
