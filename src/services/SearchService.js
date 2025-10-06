@@ -43,51 +43,79 @@ class SearchService {
     return results;
   }
 
-  // Text search across multiple fields
+  // Text search across multiple fields with better ranking
   applyTextSearch(hymns, query) {
     const searchTerm = query.toLowerCase();
     
-    return hymns.filter(hymn => {
-      // Search in title
+    // Score and filter hymns based on search relevance
+    const scoredHymns = hymns.map(hymn => {
+      let score = 0;
+      let matched = false;
+
+      // High priority: Exact title match
       if (hymn.title && hymn.title.toLowerCase().includes(searchTerm)) {
-        return true;
+        score += 100;
+        matched = true;
+        
+        // Bonus for exact title match
+        if (hymn.title.toLowerCase() === searchTerm) {
+          score += 50;
+        }
+        
+        // Bonus for title starting with search term
+        if (hymn.title.toLowerCase().startsWith(searchTerm)) {
+          score += 30;
+        }
       }
 
-      // Search in number
+      // Medium priority: Number match
       if (hymn.number && hymn.number.toLowerCase().includes(searchTerm)) {
-        return true;
+        score += 80;
+        matched = true;
       }
 
-      // Search in author/composer
+      // Medium priority: Author/composer match
       if (hymn.author && hymn.author.toLowerCase().includes(searchTerm)) {
-        return true;
+        score += 60;
+        matched = true;
       }
       if (hymn.composer && hymn.composer.toLowerCase().includes(searchTerm)) {
-        return true;
+        score += 60;
+        matched = true;
       }
 
-      // Search in verses
-      if (hymn.verses && hymn.verses.some(verse => 
-        verse.text && verse.text.toLowerCase().includes(searchTerm)
-      )) {
-        return true;
-      }
-
-      // Search in chorus
-      if (hymn.chorus && hymn.chorus.text && 
-          hymn.chorus.text.toLowerCase().includes(searchTerm)) {
-        return true;
-      }
-
-      // Search in themes
+      // Low priority: Theme match
       if (hymn.themes && hymn.themes.some(theme => 
         theme.toLowerCase().includes(searchTerm)
       )) {
-        return true;
+        score += 40;
+        matched = true;
       }
 
-      return false;
+      // Very low priority: Verse/chorus content (only if query is longer)
+      if (searchTerm.length >= 4) {
+        if (hymn.verses && hymn.verses.some(verse => 
+          verse.text && verse.text.toLowerCase().includes(searchTerm)
+        )) {
+          score += 20;
+          matched = true;
+        }
+
+        if (hymn.chorus && hymn.chorus.text && 
+            hymn.chorus.text.toLowerCase().includes(searchTerm)) {
+          score += 20;
+          matched = true;
+        }
+      }
+
+      return { hymn, score, matched };
     });
+
+    // Filter out non-matches and sort by score
+    return scoredHymns
+      .filter(item => item.matched)
+      .sort((a, b) => b.score - a.score)
+      .map(item => item.hymn);
   }
 
   // Apply collection, theme, and audio filters
@@ -199,9 +227,22 @@ class SearchService {
     const suggestions = [];
     const searchTerm = query.toLowerCase();
 
-    // Get title suggestions
+    // Get title suggestions with better ranking
     const titleMatches = hymns
       .filter(hymn => hymn.title && hymn.title.toLowerCase().includes(searchTerm))
+      .sort((a, b) => {
+        const aTitle = a.title.toLowerCase();
+        const bTitle = b.title.toLowerCase();
+        const term = searchTerm;
+        
+        // Prioritize exact matches, then starts with, then contains
+        if (aTitle === term && bTitle !== term) return -1;
+        if (bTitle === term && aTitle !== term) return 1;
+        if (aTitle.startsWith(term) && !bTitle.startsWith(term)) return -1;
+        if (bTitle.startsWith(term) && !aTitle.startsWith(term)) return 1;
+        
+        return aTitle.localeCompare(bTitle);
+      })
       .slice(0, limit)
       .map(hymn => ({
         type: 'title',

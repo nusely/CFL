@@ -15,6 +15,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useHymn } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
 import { getAllHymns, getHymnsByCollection } from '../data';
+import RandomHymnCard from '../components/RandomHymnCard';
+import OfflineStatusBar from '../components/OfflineStatusBar';
 
 const { width } = Dimensions.get('window');
 
@@ -136,6 +138,7 @@ const NewHomeScreen = ({ navigation, route }) => {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" translucent={false} />
+      <OfflineStatusBar onPress={() => navigation.navigate('OfflineSettings')} />
       
       <ScrollView 
         style={styles.scrollView}
@@ -174,6 +177,17 @@ const NewHomeScreen = ({ navigation, route }) => {
             </View>
           </View>
         </ImageBackground>
+
+        {/* Hymn of the Day */}
+        <View style={styles.hymnOfTheDayContainer}>
+          <RandomHymnCard
+            hymns={hymns}
+            onHymnPress={(hymn) => navigation.navigate('HymnDetail', { hymn })}
+            title="Hymn of the Day"
+            showShuffleButton={false}
+            type="hymnOfTheDay"
+          />
+        </View>
 
         {/* Collections */}
         <View style={styles.section}>
@@ -444,6 +458,10 @@ const styles = StyleSheet.create({
   collectionCountText: {
     fontSize: 20,
     fontWeight: 'bold',
+  },
+  hymnOfTheDayContainer: {
+    marginHorizontal: 20,
+    marginBottom: 20,
   },
   footer: {
     alignItems: 'center',

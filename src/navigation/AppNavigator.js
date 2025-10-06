@@ -14,6 +14,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 import LISHymnsScreen from '../screens/LISHymnsScreen';
 import TABHymnsScreen from '../screens/TABHymnsScreen';
 import SpotifyAudioHymnsScreen from '../screens/SpotifyAudioHymnsScreen';
+import OfflineSettingsScreen from '../screens/OfflineSettingsScreen';
 
 // Import theme
 import { theme } from '../styles/theme';
@@ -196,6 +197,14 @@ const AppNavigator = () => {
               fontSize: 18,
               color: '#FFFFFF',
             },
+          }}
+        />
+        <Stack.Screen 
+          name="OfflineSettings" 
+          component={OfflineSettingsScreen}
+          options={{
+            title: 'Offline & Sync',
+            headerBackTitle: 'Back',
           }}
         />
       </Stack.Navigator>

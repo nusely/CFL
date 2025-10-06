@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Audio } from 'expo-audio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useHymn } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
@@ -64,8 +63,8 @@ const SearchScreen = ({ navigation }) => {
       const stats = SearchService.getSearchStats(hymns, query, currentFilters);
       setSearchStats(stats);
       
-      // Save search to recent searches
-      if (query && query.trim()) {
+      // Only save meaningful searches (3+ characters) to recent searches
+      if (query && query.trim().length >= 3) {
         await SearchService.saveRecentSearch(query.trim(), results);
         // Reload recent searches after saving
         const updatedRecent = await SearchService.getRecentSearches();
@@ -210,81 +209,11 @@ const SearchScreen = ({ navigation }) => {
 
 
   const startListening = async () => {
-    try {
-      // Request audio permissions
-      const { status } = await Audio.requestPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please grant microphone permission to use audio recognition.');
-        return;
-      }
-
-      // Configure audio mode
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-
-      // Start recording
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      
-      setRecording(recording);
-      setIsListening(true);
-      
-      // Auto-stop after 10 seconds
-      setTimeout(async () => {
-        if (recording) {
-          await stopListening();
-        }
-      }, 10000);
-      
-    } catch (error) {
-      console.error('Failed to start recording:', error);
-      Alert.alert('Error', 'Failed to start audio recording. Please try again.');
-    }
+    Alert.alert('Audio Recognition', 'Audio recognition feature will be implemented in the next phase.');
   };
 
   const stopListening = async () => {
-    try {
-      if (recording) {
-        await recording.stopAndUnloadAsync();
-        const uri = recording.getURI();
-        setRecording(null);
-        setIsListening(false);
-        
-        // Process the recorded audio
-        await processAudioRecognition(uri);
-      }
-    } catch (error) {
-      console.error('Failed to stop recording:', error);
-      Alert.alert('Error', 'Failed to process audio recording.');
-    }
-  };
-
-  const processAudioRecognition = async (audioUri) => {
-    try {
-      // Simulate audio processing and hymn recognition
-      // In a real implementation, this would send the audio to a recognition service
-      Alert.alert(
-        'Audio Recognition', 
-        'Audio processing complete! This feature will be enhanced with AI-powered hymn recognition in future updates.',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              // For now, just show a sample search result
-              const sampleResults = hymns.slice(0, 3);
-              setSearchResults(sampleResults);
-              setSearchQuery('Audio Recognition Results');
-            }
-          }
-        ]
-      );
-    } catch (error) {
-      console.error('Audio recognition failed:', error);
-      Alert.alert('Error', 'Failed to recognize hymn from audio.');
-    }
+    Alert.alert('Audio Recognition', 'Audio recognition feature will be implemented in the next phase.');
   };
 
   const renderSearchResult = ({ item }) => (

@@ -16,7 +16,7 @@ import { theme } from '../styles/theme';
 import { clearAllData } from '../utils/storage';
 import { getAllHymns, getHymnsByCollection } from '../data';
 
-const SettingsScreen = () => {
+const SettingsScreen = ({ navigation }) => {
   const { settings, updateAppSettings, favorites, recent } = useHymn();
   const [localSettings, setLocalSettings] = useState(settings);
   const [appStats, setAppStats] = useState({
@@ -190,6 +190,14 @@ const SettingsScreen = () => {
         {renderSectionHeader('Data Management')}
         
         <View style={styles.section}>
+          {renderActionButton(
+            'Offline & Sync',
+            'Manage offline data and cloud synchronization',
+            'cloud-sync',
+            () => navigation.navigate('OfflineSettings'),
+            theme.colors.primary
+          )}
+          
           {renderActionButton(
             'Clear All Data',
             'Remove favorites, recent hymns, and settings',

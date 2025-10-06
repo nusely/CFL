@@ -122,12 +122,14 @@ export const typography = {
   small: 10,          // Very small text
   
   // Font weights
-  light: '300',
-  regular: '400',
-  medium: '500',
-  semiBold: '600',
-  bold: '700',
-  extraBold: '800',
+  fontWeights: {
+    light: '300',
+    regular: '400',
+    medium: '500',
+    semiBold: '600',
+    bold: '700',
+    extraBold: '800',
+  },
   
   // Line heights for better readability
   lineHeight: {
@@ -164,7 +166,22 @@ export const typography = {
       fontWeight: '500',
       lineHeight: 24,
     },
+    headingSmall: {
+      fontSize: 18,
+      fontWeight: '600',
+      lineHeight: 25.2,
+    },
     body: {
+      fontSize: 16,
+      fontWeight: '400',
+      lineHeight: 22.4,
+    },
+    bodyLarge: {
+      fontSize: 18,
+      fontWeight: '400',
+      lineHeight: 25.2,
+    },
+    bodyMedium: {
       fontSize: 16,
       fontWeight: '400',
       lineHeight: 22.4,

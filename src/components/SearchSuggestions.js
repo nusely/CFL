@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   headerText: {
     ...theme.typography.styles.caption,
     color: theme.colors.textSecondary,
-    fontWeight: theme.typography.medium,
+    fontWeight: theme.typography.fontWeights.medium,
   },
   clearButton: {
     padding: theme.spacing.xs,
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   clearButtonText: {
     ...theme.typography.styles.caption,
     color: theme.colors.primary,
-    fontWeight: theme.typography.medium,
+    fontWeight: theme.typography.fontWeights.medium,
   },
   list: {
     maxHeight: 160,

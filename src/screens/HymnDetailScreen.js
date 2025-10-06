@@ -17,10 +17,11 @@ import { useAudio } from '../context/EnhancedAudioContext';
 import { theme } from '../styles/theme';
 import FadeInView from '../components/FadeInView';
 import LoadingSpinner from '../components/LoadingSpinner';
+import HymnOfTheDayService from '../services/HymnOfTheDayService';
 
 const HymnDetailScreen = ({ navigation, route }) => {
   const { hymn } = route.params;
-  const { favorites, toggleFavorite, addToRecentHymns, settings } = useHymn();
+  const { hymns, favorites, toggleFavorite, addToRecentHymns, settings } = useHymn();
   const { 
     isPlaying, 
     currentHymn, 
@@ -103,36 +104,48 @@ const HymnDetailScreen = ({ navigation, route }) => {
 
   const handleShare = async () => {
     try {
-      let shareText = `**${hymn.title}**\n${hymn.collection} #${hymn.number}\n\n`;
+      // Check if this is the hymn of the day
+      const hymnOfTheDay = await HymnOfTheDayService.getHymnOfTheDay(hymns);
+      const isHymnOfTheDay = hymnOfTheDay && hymnOfTheDay.id === hymn.id;
+      
+      let shareText;
+      
+      if (isHymnOfTheDay) {
+        // Use special hymn of the day format
+        shareText = HymnOfTheDayService.formatHymnOfTheDayForSharing(hymn);
+      } else {
+        // Use regular sharing format
+        shareText = `**${hymn.title}**\n${hymn.collection} #${hymn.number}\n\n`;
 
-      // Add first verse
-      if (hymn.verses && hymn.verses.length > 0) {
-        shareText += `Verse 1:\n${hymn.verses[0].text}\n\n`;
-      }
-
-      // Add chorus after first verse (if exists)
-      if (hymn.chorus && hymn.chorus.text) {
-        shareText += `Chorus:\n${hymn.chorus.text}\n\n`;
-      }
-
-      // Add remaining verses
-      if (hymn.verses && hymn.verses.length > 1) {
-        for (let i = 1; i < hymn.verses.length; i++) {
-          shareText += `Verse ${i + 1}:\n${hymn.verses[i].text}\n\n`;
+        // Add first verse
+        if (hymn.verses && hymn.verses.length > 0) {
+          shareText += `Verse 1:\n${hymn.verses[0].text}\n\n`;
         }
-      }
 
-      // Add themes if available
-      if (hymn.themes && hymn.themes.length > 0) {
-        shareText += `Themes: ${hymn.themes.join(', ')}\n\n`;
-      }
+        // Add chorus after first verse (if exists)
+        if (hymn.chorus && hymn.chorus.text) {
+          shareText += `Chorus:\n${hymn.chorus.text}\n\n`;
+        }
 
-      // Add CFL branding
-      shareText += `Shared from CFL Hymnal App`;
+        // Add remaining verses
+        if (hymn.verses && hymn.verses.length > 1) {
+          for (let i = 1; i < hymn.verses.length; i++) {
+            shareText += `Verse ${i + 1}:\n${hymn.verses[i].text}\n\n`;
+          }
+        }
+
+        // Add themes if available
+        if (hymn.themes && hymn.themes.length > 0) {
+          shareText += `Themes: ${hymn.themes.join(', ')}\n\n`;
+        }
+
+        // Add CFL branding
+        shareText += `Shared from CFL Hymnal App`;
+      }
 
       await Share.share({
         message: shareText,
-        title: `${hymn.title} - CFL Hymnal`,
+        title: `${hymn.title} - CFL Hymnal${isHymnOfTheDay ? ' (Hymn of the Day)' : ''}`,
       });
     } catch (error) {
       console.error('Error sharing hymn:', error);
