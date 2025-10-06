@@ -90,19 +90,32 @@ export const HymnProvider = ({ children }) => {
         // Try to load hymns from Supabase first, fallback to local JSON
         let hymns = [];
         try {
+          console.log('🔄 Attempting to load hymns from Supabase...');
           const { data: supabaseHymns, error } = await SupabaseService.getHymns();
-          if (error) throw error;
+          
+          console.log('📊 Supabase response:', { 
+            hasData: !!supabaseHymns, 
+            count: supabaseHymns?.length,
+            hasError: !!error 
+          });
+          
+          if (error) {
+            console.error('❌ Supabase error:', error);
+            throw error;
+          }
           
           if (supabaseHymns && supabaseHymns.length > 0) {
             console.log(`✅ Loaded ${supabaseHymns.length} hymns from Supabase`);
             hymns = supabaseHymns;
           } else {
-            console.log('⚠️ No hymns in Supabase, using local JSON');
+            console.log('⚠️ No hymns in Supabase, using local JSON (196 hymns)');
             hymns = getAllHymns();
           }
         } catch (supabaseError) {
-          console.log('⚠️ Supabase unavailable, using local JSON:', supabaseError.message);
-          hymns = getAllHymns();
+          console.error('⚠️ Supabase unavailable, using local JSON:', supabaseError);
+          const localHymns = getAllHymns();
+          console.log(`📁 Loaded ${localHymns.length} hymns from local JSON`);
+          hymns = localHymns;
         }
         
         dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
@@ -133,14 +146,26 @@ export const HymnProvider = ({ children }) => {
   // Actions
   const refreshHymns = async () => {
     try {
+      console.log('🔄 Refreshing hymns from Supabase...');
       dispatch({ type: ACTIONS.SET_LOADING, payload: true });
       const { data: supabaseHymns, error } = await SupabaseService.getHymns();
       
-      if (error) throw error;
+      console.log('📊 Refresh response:', { 
+        hasData: !!supabaseHymns, 
+        count: supabaseHymns?.length,
+        hasError: !!error 
+      });
+      
+      if (error) {
+        console.error('❌ Refresh error:', error);
+        throw error;
+      }
       
       if (supabaseHymns && supabaseHymns.length > 0) {
-        console.log(`🔄 Refreshed ${supabaseHymns.length} hymns from Supabase`);
+        console.log(`✅ Refreshed ${supabaseHymns.length} hymns from Supabase`);
         dispatch({ type: ACTIONS.SET_HYMNS, payload: supabaseHymns });
+      } else {
+        console.warn('⚠️ No hymns returned from Supabase');
       }
     } catch (error) {
       console.error('❌ Failed to refresh hymns:', error);
