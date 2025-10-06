@@ -6,6 +6,7 @@ import Head from 'next/head';
 import AddHymnModal from '../components/AddHymnModal';
 import BulkUploadModal from '../components/BulkUploadModal';
 import HymnEditor from '../components/HymnEditor';
+import { AuthService } from '../lib/authService';
 
 export default function AdminPanel() {
   const router = useRouter();
@@ -39,6 +40,17 @@ export default function AdminPanel() {
   const [newModeratorEmail, setNewModeratorEmail] = useState('');
   const [newModeratorPassword, setNewModeratorPassword] = useState('');
   const [newModeratorName, setNewModeratorName] = useState('');
+  const [newUserRole, setNewUserRole] = useState('moderator');
+
+  // Password change state
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  // Activity logs state
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [loadingLogs, setLoadingLogs] = useState(true);
 
   // Check authentication
   useEffect(() => {
@@ -50,9 +62,45 @@ export default function AdminPanel() {
     }
   }, [router]);
 
+  const loadModerators = async () => {
+    try {
+      const result = await AuthService.getAllUsers();
+      if (result.success) {
+        setModerators(result.users);
+      }
+    } catch (error) {
+      console.error('Error loading users:', error);
+    }
+  };
+
   useEffect(() => {
     loadData();
-  }, []);
+    
+    // Load moderators from database
+    if (currentUser?.role === 'admin') {
+      loadModerators();
+    }
+  }, [currentUser]);
+
+  // Load activity logs when activity page is active
+  useEffect(() => {
+    const loadLogs = async () => {
+      if (activeMenu === 'activity' && currentUser?.role === 'admin') {
+        setLoadingLogs(true);
+        try {
+          const result = await AuthService.getActivityLogs(100);
+          if (result.success) {
+            setActivityLogs(result.logs);
+          }
+        } catch (error) {
+          console.error('Error loading activity logs:', error);
+        } finally {
+          setLoadingLogs(false);
+        }
+      }
+    };
+    loadLogs();
+  }, [activeMenu, currentUser]);
 
   // Filter and sort hymns
   useEffect(() => {
@@ -236,39 +284,98 @@ export default function AdminPanel() {
     router.push('/login');
   };
 
-  const handleAddModerator = () => {
+  const handleAddModerator = async () => {
     if (!newModeratorEmail || !newModeratorPassword || !newModeratorName) {
       alert('Please fill in all fields');
       return;
     }
 
-    const newModerator = {
-      id: Date.now(),
-      name: newModeratorName,
-      email: newModeratorEmail,
-      password: newModeratorPassword,
-      role: 'moderator',
-      createdAt: new Date().toISOString(),
-      status: 'active'
-    };
+    if (newModeratorPassword.length < 8) {
+      alert('Password must be at least 8 characters');
+      return;
+    }
 
-    setModerators([...moderators, newModerator]);
-    setShowAddModeratorModal(false);
-    setNewModeratorEmail('');
-    setNewModeratorPassword('');
-    setNewModeratorName('');
-    alert('Moderator added successfully!');
+    try {
+      const result = await AuthService.createUser(
+        newModeratorName,
+        newModeratorEmail,
+        newModeratorPassword,
+        newUserRole,
+        currentUser?.id
+      );
+
+      if (result.success) {
+        // Refresh users list
+        await loadModerators();
+        
+        setShowAddModeratorModal(false);
+        setNewModeratorEmail('');
+        setNewModeratorPassword('');
+        setNewModeratorName('');
+        setNewUserRole('moderator');
+        alert(`${newUserRole === 'admin' ? 'Admin' : 'Moderator'} added successfully! Default credentials:\nEmail: ${newModeratorEmail}\nPassword: ${newModeratorPassword}\n\nThey will be required to change their password on first login.`);
+      } else {
+        alert(`Error: ${result.error}`);
+      }
+    } catch (error) {
+      console.error('Error creating user:', error);
+      alert('Failed to create user');
+    }
+  };
+
+  const handlePasswordChange = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      alert('Please fill in all fields');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      alert('New passwords do not match');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      alert('New password must be at least 8 characters');
+      return;
+    }
+
+    try {
+      const result = await AuthService.changePassword(
+        currentUser.id,
+        currentPassword,
+        newPassword
+      );
+
+      if (result.success) {
+        // Update session
+        const updatedSession = { ...currentUser, passwordChangeRequired: false };
+        localStorage.setItem('cfl_admin_session', JSON.stringify(updatedSession));
+        setCurrentUser(updatedSession);
+
+        alert('Password changed successfully!');
+        setShowPasswordChange(false);
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      } else {
+        alert(`Error: ${result.error}`);
+      }
+    } catch (error) {
+      console.error('Error changing password:', error);
+      alert('Failed to change password');
+    }
   };
 
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home },
-    { id: 'hymns', label: 'Hymns', icon: Music },
-    { id: 'audio', label: 'Audios', icon: Volume2 },
-    { id: 'users', label: 'Users', icon: Users },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'admin', label: 'Admin User', icon: Settings },
-    { id: 'settings', label: 'Settings', icon: Settings },
-  ];
+    { id: 'dashboard', label: 'Dashboard', icon: Home, allowedRoles: ['admin', 'moderator'] },
+    { id: 'hymns', label: 'Hymns', icon: Music, allowedRoles: ['admin', 'moderator'] },
+    { id: 'audio', label: 'Audios', icon: Volume2, allowedRoles: ['admin', 'moderator'] },
+    { id: 'users', label: 'Users', icon: Users, allowedRoles: ['admin'] },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3, allowedRoles: ['admin'] },
+    { id: 'activity', label: 'Activity Logs', icon: Activity, allowedRoles: ['admin'] },
+    { id: 'admin', label: 'Profile', icon: Settings, allowedRoles: ['admin', 'moderator'] },
+    { id: 'settings', label: 'Settings', icon: Settings, allowedRoles: ['admin'] },
+  ].filter(item => !currentUser || item.allowedRoles.includes(currentUser.role));
 
   const renderPageContent = () => {
     switch (activeMenu) {
@@ -280,6 +387,8 @@ export default function AdminPanel() {
         return renderUsersPage();
       case 'analytics':
         return renderAnalyticsPage();
+      case 'activity':
+        return renderActivityLogsPage();
       case 'admin':
         return renderAdminPage();
       case 'settings':
@@ -853,7 +962,7 @@ export default function AdminPanel() {
               className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors flex items-center"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Add Moderator
+              Add User
             </button>
           </div>
         </div>
@@ -991,16 +1100,33 @@ export default function AdminPanel() {
           )}
         </div>
 
-        {/* Add Moderator Modal */}
+        {/* Add User Modal */}
         {showAddModeratorModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-8 max-w-md w-full">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">Add Moderator</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Add User</h2>
               <p className="text-sm text-gray-600 mb-6">
-                Create a new moderator account. No email verification required.
+                Create a new admin or moderator account. No email verification required.
               </p>
               
               <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Role
+                  </label>
+                  <select
+                    value={newUserRole}
+                    onChange={(e) => setNewUserRole(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  >
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {newUserRole === 'admin' ? 'Admins have full access to all features' : 'Moderators have limited access'}
+                  </p>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Full Name
@@ -1023,7 +1149,7 @@ export default function AdminPanel() {
                     value={newModeratorEmail}
                     onChange={(e) => setNewModeratorEmail(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
-                    placeholder="moderator@cflhymnal.com"
+                    placeholder="user@cflhymnal.com"
                   />
                 </div>
                 
@@ -1036,10 +1162,10 @@ export default function AdminPanel() {
                     value={newModeratorPassword}
                     onChange={(e) => setNewModeratorPassword(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
-                    placeholder="Set a default password"
+                    placeholder="Set a default password (min 8 characters)"
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Moderator can change this password after first login
+                    User will be required to change this password on first login
                   </p>
                 </div>
               </div>
@@ -1049,7 +1175,7 @@ export default function AdminPanel() {
                   onClick={handleAddModerator}
                   className="flex-1 px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors"
                 >
-                  Add Moderator
+                  Add User
                 </button>
                 <button
                   onClick={() => {
@@ -1375,47 +1501,135 @@ export default function AdminPanel() {
   );
 
   const renderAdminPage = () => (
-    <div className="p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Admin User</h1>
-        <p className="text-gray-600 mt-1">Manage your admin profile and account settings</p>
-      </div>
+      <div className="p-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            {currentUser?.role === 'admin' ? 'Admin Profile' : 'My Profile'}
+          </h1>
+          <p className="text-gray-600 mt-1">Manage your profile and account settings</p>
+        </div>
       
       <div className="space-y-8">
-        {/* Admin Profile */}
+        {/* User Profile */}
         <div className="bg-white rounded-lg shadow">
           <div className="px-6 py-4 border-b border-gray-200">
             <div className="flex items-center">
               <Settings className="h-5 w-5 text-coral-600 mr-2" />
-              <h2 className="text-lg font-medium text-gray-900">Admin Profile</h2>
+              <h2 className="text-lg font-medium text-gray-900">Profile Information</h2>
             </div>
           </div>
           <div className="p-6">
             <div className="flex items-center space-x-6">
-              <div className="w-20 h-20 bg-gradient-to-br from-coral-500 to-pink-600 rounded-full flex items-center justify-center">
-                <span className="text-white text-2xl font-bold">A</span>
+              <div className={`w-20 h-20 bg-gradient-to-br ${currentUser?.role === 'admin' ? 'from-coral-500 to-pink-600' : 'from-blue-500 to-purple-600'} rounded-full flex items-center justify-center`}>
+                <span className="text-white text-2xl font-bold">
+                  {currentUser?.name?.charAt(0).toUpperCase() || 'U'}
+                </span>
               </div>
               <div className="flex-1">
-                <h3 className="text-xl font-semibold text-gray-900">Admin User</h3>
-                <p className="text-gray-500 text-lg">admin@cflhymnal.com</p>
-                <p className="text-sm text-gray-400 mt-1">Super Administrator</p>
-                <div className="flex items-center mt-2">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-coral-100 text-coral-800">
+                <h3 className="text-xl font-semibold text-gray-900">{currentUser?.name || 'User'}</h3>
+                <p className="text-gray-500 text-lg">{currentUser?.email || 'email@example.com'}</p>
+                <p className="text-sm text-gray-400 mt-1">
+                  {currentUser?.role === 'admin' ? 'Super Administrator' : 'Moderator'}
+                </p>
+                <div className="flex items-center mt-2 space-x-2">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                     Active
                   </span>
+                  {currentUser?.passwordChangeRequired && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                      Password Change Required
+                    </span>
+                  )}
                 </div>
               </div>
-              <div className="flex space-x-3">
-                <button className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors">
-                  Edit Profile
-                </button>
-                <button className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
-                  Change Password
-                </button>
-              </div>
+              {currentUser?.role === 'moderator' && (
+                <div className="flex space-x-3">
+                  <button 
+                    onClick={() => setShowPasswordChange(true)}
+                    className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors"
+                  >
+                    Change Password
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
+
+        {/* Password Change Modal */}
+        {showPasswordChange && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-8 max-w-md w-full">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Change Password</h2>
+              {currentUser?.passwordChangeRequired && (
+                <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+                  You must change your password before continuing.
+                </div>
+              )}
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Current Password
+                  </label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              <div className="flex space-x-3 mt-6">
+                <button
+                  onClick={handlePasswordChange}
+                  className="flex-1 px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors"
+                >
+                  Change Password
+                </button>
+                {!currentUser?.passwordChangeRequired && (
+                  <button
+                    onClick={() => {
+                      setShowPasswordChange(false);
+                      setCurrentPassword('');
+                      setNewPassword('');
+                      setConfirmPassword('');
+                    }}
+                    className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Account Information */}
         <div className="bg-white rounded-lg shadow">
@@ -1433,8 +1647,9 @@ export default function AdminPanel() {
                 </label>
                 <input
                   type="text"
-                  defaultValue="Admin User"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  value={currentUser?.name || ''}
+                  disabled
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
                 />
               </div>
               <div>
@@ -1443,8 +1658,9 @@ export default function AdminPanel() {
                 </label>
                 <input
                   type="email"
-                  defaultValue="admin@cflhymnal.com"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  value={currentUser?.email || ''}
+                  disabled
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
                 />
               </div>
               <div>
@@ -1453,7 +1669,7 @@ export default function AdminPanel() {
                 </label>
                 <input
                   type="text"
-                  defaultValue="Super Administrator"
+                  value={currentUser?.role === 'admin' ? 'Super Administrator' : 'Moderator'}
                   disabled
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
                 />
@@ -1464,7 +1680,7 @@ export default function AdminPanel() {
                 </label>
                 <input
                   type="text"
-                  defaultValue="Just now"
+                  value={currentUser?.timestamp ? new Date(currentUser.timestamp).toLocaleString() : 'Just now'}
                   disabled
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
                 />
@@ -1507,6 +1723,106 @@ export default function AdminPanel() {
       </div>
     </div>
   );
+
+  const renderActivityLogsPage = () => {
+    const getActionColor = (action) => {
+      if (action.includes('login')) return 'text-green-600 bg-green-50';
+      if (action.includes('create')) return 'text-blue-600 bg-blue-50';
+      if (action.includes('update')) return 'text-yellow-600 bg-yellow-50';
+      if (action.includes('delete')) return 'text-red-600 bg-red-50';
+      return 'text-gray-600 bg-gray-50';
+    };
+
+    return (
+      <div className="p-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Activity Logs</h1>
+          <p className="text-gray-600 mt-1">Monitor all administrative actions and changes</p>
+        </div>
+
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <Activity className="h-5 w-5 text-coral-600 mr-2" />
+                <h2 className="text-lg font-medium text-gray-900">Recent Activity</h2>
+              </div>
+              <span className="text-sm text-gray-500">Last 100 actions</span>
+            </div>
+          </div>
+
+          {loadingLogs ? (
+            <div className="p-8 text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-coral-600 mx-auto"></div>
+              <p className="text-gray-500 mt-4">Loading activity logs...</p>
+            </div>
+          ) : activityLogs.length === 0 ? (
+            <div className="p-8 text-center">
+              <Activity className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500">No activity logs yet</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Timestamp
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      User
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Action
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Entity
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Details
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {activityLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {new Date(log.created_at).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900">
+                          {log.admin_users?.name || 'Unknown'}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {log.admin_users?.email || 'N/A'}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getActionColor(log.action)}`}>
+                          {log.action}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {log.entity_type}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        <details className="cursor-pointer">
+                          <summary className="hover:text-coral-600">View details</summary>
+                          <pre className="mt-2 text-xs bg-gray-50 p-2 rounded overflow-x-auto">
+                            {JSON.stringify(log.details, null, 2)}
+                          </pre>
+                        </details>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const renderSettingsPage = () => (
     <div className="p-8">

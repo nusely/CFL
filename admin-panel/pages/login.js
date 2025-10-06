@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { Music, Lock, Mail } from 'lucide-react';
 import Head from 'next/head';
+import { AuthService } from '../lib/authService';
 
 export default function Login() {
   const router = useRouter();
@@ -16,20 +17,33 @@ export default function Login() {
     setLoading(true);
 
     try {
-      // For now, hardcode the admin credentials
-      if (email === 'admin@cflhymnal.com' && password === '@Cimon$1tista') {
+      // Use production AuthService
+      const result = await AuthService.login(email, password);
+
+      if (result.success) {
+        const { user } = result;
+        
         // Store session in localStorage
         localStorage.setItem('cfl_admin_session', JSON.stringify({
-          email: email,
-          role: 'admin',
-          timestamp: new Date().toISOString()
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          timestamp: new Date().toISOString(),
+          passwordChangeRequired: user.password_change_required || false
         }));
-        
-        router.push('/');
+
+        // Redirect to password change if required
+        if (user.password_change_required) {
+          router.push('/?changePassword=true');
+        } else {
+          router.push('/');
+        }
       } else {
-        setError('Invalid email or password');
+        setError(result.error || 'Invalid email or password');
       }
     } catch (err) {
+      console.error('Login error:', err);
       setError('An error occurred. Please try again.');
     } finally {
       setLoading(false);
