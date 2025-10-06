@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
 import { Upload, Database, Users, Music, Home, Settings, BarChart3, FileText, Plus, Search, Bell, Edit, Trash2, Filter, Eye, UserCheck, CheckCircle, Heart, Activity, Globe, BookOpen, Volume2, LogOut } from 'lucide-react';
+import AudioUploader from '../components/AudioUploader';
 import Head from 'next/head';
 import AddHymnModal from '../components/AddHymnModal';
 import BulkUploadModal from '../components/BulkUploadModal';
@@ -51,6 +52,10 @@ export default function AdminPanel() {
   // Activity logs state
   const [activityLogs, setActivityLogs] = useState([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
+
+  // Audio upload state
+  const [showAudioUploadModal, setShowAudioUploadModal] = useState(false);
+  const [selectedHymnForAudio, setSelectedHymnForAudio] = useState(null);
 
   // Check authentication
   useEffect(() => {
@@ -1454,14 +1459,17 @@ export default function AdminPanel() {
         </div>
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <button className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-coral-300 transition-all text-left group">
+            <button 
+              onClick={() => setShowAudioUploadModal(true)}
+              className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-coral-300 transition-all text-left group"
+            >
               <div className="flex items-center mb-3">
                 <div className="p-2 bg-coral-100 rounded-lg group-hover:bg-coral-200 transition-colors">
                   <Upload className="h-6 w-6 text-coral-600" />
                 </div>
               </div>
-              <h4 className="font-semibold text-gray-900 mb-1">Upload Single Audio</h4>
-              <p className="text-sm text-gray-600">Upload audio file for a specific hymn</p>
+              <h4 className="font-semibold text-gray-900 mb-1">Upload to Cloudflare R2</h4>
+              <p className="text-sm text-gray-600">Upload audio file directly to R2 storage</p>
             </button>
             
             <button className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-green-300 transition-all text-left group">
@@ -1497,6 +1505,93 @@ export default function AdminPanel() {
           <p className="text-gray-500">No recent audio uploads</p>
         </div>
       </div>
+
+      {/* Audio Upload Modal */}
+      {showAudioUploadModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Upload Audio to Cloudflare R2</h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  Upload audio files directly to your R2 bucket
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAudioUploadModal(false)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-6">
+              {/* Hymn Selection */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Hymn (Optional)
+                </label>
+                <select
+                  value={selectedHymnForAudio?.id || ''}
+                  onChange={(e) => {
+                    const hymn = hymns.find(h => h.id === parseInt(e.target.value));
+                    setSelectedHymnForAudio(hymn);
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                >
+                  <option value="">-- Select a hymn to link audio --</option>
+                  {hymns.filter(h => !h.hasAudio).map(hymn => (
+                    <option key={hymn.id} value={hymn.id}>
+                      {hymn.collection} #{hymn.number} - {hymn.title}
+                    </option>
+                  ))}
+                </select>
+                {selectedHymnForAudio && (
+                  <p className="text-sm text-gray-500 mt-2">
+                    Suggested filename: <code className="bg-gray-100 px-2 py-1 rounded">{selectedHymnForAudio.collection}_{selectedHymnForAudio.number.toString().padStart(3, '0')}_{selectedHymnForAudio.title.replace(/[^a-zA-Z0-9]/g, '_')}.mp3</code>
+                  </p>
+                )}
+              </div>
+
+              {/* File Uploader */}
+              <AudioUploader
+                hymnId={selectedHymnForAudio?.id}
+                collection={selectedHymnForAudio?.collection}
+                onUploadSuccess={(result) => {
+                  console.log('Upload success:', result);
+                  // Refresh hymns data
+                  loadData();
+                  // Auto-close modal after 2 seconds
+                  setTimeout(() => {
+                    setShowAudioUploadModal(false);
+                    setSelectedHymnForAudio(null);
+                  }, 2000);
+                }}
+              />
+
+              {/* Info Box */}
+              <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <svg className="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div className="ml-3">
+                    <h3 className="text-sm font-medium text-blue-800">Naming Convention</h3>
+                    <div className="mt-2 text-sm text-blue-700">
+                      <p>Use this format: <code className="bg-blue-100 px-2 py-1 rounded">COLLECTION_NUMBER_Title.mp3</code></p>
+                      <p className="mt-1">Example: <code className="bg-blue-100 px-2 py-1 rounded">LIS_001_God_Is_Here.mp3</code></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
