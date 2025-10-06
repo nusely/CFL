@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OfflineStorageService from './OfflineStorageService';
 import NetworkService from './NetworkService';
+import SupabaseService from './SupabaseService';
 
 class CloudSyncService {
   constructor() {
@@ -198,25 +199,32 @@ class CloudSyncService {
     }
   }
 
-  // Cloud API methods (using local storage for now - integrate with your backend later)
-  async getCloudFavorites() {
+  // Cloud API methods (now using Supabase)
+  async getCloudFavorites(userId) {
     try {
-      // For now, use local storage to simulate cloud storage
-      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-      const cloudData = await AsyncStorage.getItem('cloud_favorites');
-      return cloudData ? JSON.parse(cloudData) : [];
+      const { data, error } = await SupabaseService.getFavorites(userId);
+      if (error) throw error;
+      return data || [];
     } catch (error) {
       console.error('Error fetching cloud favorites:', error);
       return [];
     }
   }
 
-  async uploadFavoritesToCloud(favorites) {
+  async uploadFavoritesToCloud(userId, favorites) {
     try {
-      // For now, save to local storage to simulate cloud upload
-      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-      await AsyncStorage.setItem('cloud_favorites', JSON.stringify(favorites));
-      console.log('📤 Favorites saved locally (simulating cloud upload)');
+      // Get current favorites from Supabase
+      const { data: currentFavorites } = await SupabaseService.getFavorites(userId);
+      const currentHymnIds = currentFavorites?.map(fav => fav.hymn_id) || [];
+      
+      // Add new favorites
+      for (const favorite of favorites) {
+        if (!currentHymnIds.includes(favorite.id)) {
+          await SupabaseService.addFavorite(userId, favorite.id);
+        }
+      }
+      
+      console.log('📤 Favorites synced to Supabase');
     } catch (error) {
       console.error('Error uploading favorites to cloud:', error);
       throw error;

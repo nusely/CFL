@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { getAllHymns, getHymnsByCollection } from '../data';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import SupabaseService from '../services/SupabaseService';
 
 // Initial state
 const initialState = {
@@ -86,7 +87,24 @@ export const HymnProvider = ({ children }) => {
         dispatch({ type: ACTIONS.SET_LOADING, payload: true });
         
         // Load hymns from JSON files (fast and reliable)
-        const hymns = getAllHymns();
+        // Try to load hymns from Supabase first, fallback to local JSON
+        let hymns = [];
+        try {
+          const { data: supabaseHymns, error } = await SupabaseService.getHymns();
+          if (error) throw error;
+          
+          if (supabaseHymns && supabaseHymns.length > 0) {
+            console.log(`✅ Loaded ${supabaseHymns.length} hymns from Supabase`);
+            hymns = supabaseHymns;
+          } else {
+            console.log('⚠️ No hymns in Supabase, using local JSON');
+            hymns = getAllHymns();
+          }
+        } catch (supabaseError) {
+          console.log('⚠️ Supabase unavailable, using local JSON:', supabaseError.message);
+          hymns = getAllHymns();
+        }
+        
         dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
         
         // Load user data from AsyncStorage (persistent)
@@ -99,7 +117,7 @@ export const HymnProvider = ({ children }) => {
         const settings = await getSettings();
         dispatch({ type: ACTIONS.SET_SETTINGS, payload: settings });
         
-        console.log('✅ Loaded data from JSON files + AsyncStorage');
+        console.log('✅ Loaded all data successfully');
         
       } catch (error) {
         console.error('❌ Failed to load initial data:', error);
