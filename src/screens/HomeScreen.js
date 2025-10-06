@@ -25,7 +25,8 @@ const NewHomeScreen = ({ navigation, route }) => {
     hymns, 
     favorites, 
     recent, 
-    isLoading 
+    isLoading,
+    refreshHymns
   } = useHymn();
   
   const [refreshing, setRefreshing] = useState(false);
@@ -57,9 +58,14 @@ const NewHomeScreen = ({ navigation, route }) => {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => {
+    try {
+      await refreshHymns();
+      console.log('✅ Hymns refreshed from Supabase');
+    } catch (error) {
+      console.error('❌ Error refreshing hymns:', error);
+    } finally {
       setRefreshing(false);
-    }, 1000);
+    }
   };
 
   // Get recent hymns (limit to 3)

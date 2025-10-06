@@ -131,6 +131,24 @@ export const HymnProvider = ({ children }) => {
   }, []);
 
   // Actions
+  const refreshHymns = async () => {
+    try {
+      dispatch({ type: ACTIONS.SET_LOADING, payload: true });
+      const { data: supabaseHymns, error } = await SupabaseService.getHymns();
+      
+      if (error) throw error;
+      
+      if (supabaseHymns && supabaseHymns.length > 0) {
+        console.log(`🔄 Refreshed ${supabaseHymns.length} hymns from Supabase`);
+        dispatch({ type: ACTIONS.SET_HYMNS, payload: supabaseHymns });
+      }
+    } catch (error) {
+      console.error('❌ Failed to refresh hymns:', error);
+    } finally {
+      dispatch({ type: ACTIONS.SET_LOADING, payload: false });
+    }
+  };
+
   const toggleFavorite = async (hymnId) => {
     try {
       const isCurrentlyFavorite = state.favorites.includes(hymnId);
@@ -182,6 +200,7 @@ export const HymnProvider = ({ children }) => {
 
   const value = {
     ...state,
+    refreshHymns,
     toggleFavorite,
     addToRecentHymns,
     updateAppSettings,
