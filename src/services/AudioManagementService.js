@@ -5,14 +5,18 @@ const AUDIO_CONFIG = {
   // For development - local server (replace with your computer's IP)
   LOCAL_SERVER: 'http://192.168.1.100:3000', // Replace with your actual IP
   
-  // For production - AWS S3 + CloudFront
-  PRODUCTION_CDN: 'https://d1234567890.cloudfront.net/audio',
+  // For production - Cloudflare R2 + CDN
+  CLOUDFLARE_CDN: 'https://audio.cflhymns.batistasimons.com', // Custom domain for R2 bucket
+  CLOUDFLARE_R2_PUBLIC: 'https://pub-7e0a7d17da574b2ca0aba613f88a675b.r2.dev', // Fallback R2 public URL
+  
+  // Legacy AWS S3 + CloudFront (deprecated - use Cloudflare R2 instead)
+  AWS_CLOUDFRONT: 'https://YOUR_CLOUDFRONT_DOMAIN.cloudfront.net',
   
   // Firebase Storage (alternative)
   FIREBASE_STORAGE: 'https://firebasestorage.googleapis.com/v0/b/your-project.appspot.com/o/audio',
   
   // Current environment
-  ENVIRONMENT: 'development', // 'development' | 'production'
+  ENVIRONMENT: 'cloudflare', // 'development' | 'production' | 'cloudflare'
 };
 
 class AudioManagementService {
@@ -23,8 +27,12 @@ class AudioManagementService {
 
   getBaseUrl() {
     switch (AUDIO_CONFIG.ENVIRONMENT) {
+      case 'cloudflare':
+        return AUDIO_CONFIG.CLOUDFLARE_CDN;
+      case 'cloudflare-r2':
+        return AUDIO_CONFIG.CLOUDFLARE_R2_PUBLIC;
       case 'production':
-        return AUDIO_CONFIG.PRODUCTION_CDN;
+        return AUDIO_CONFIG.AWS_CLOUDFRONT;
       case 'firebase':
         return AUDIO_CONFIG.FIREBASE_STORAGE;
       default:
@@ -155,19 +163,50 @@ class AudioManagementService {
   }
 
   /**
-   * Upload audio file (for admin use)
+   * Upload audio file to Cloudflare R2 (for admin use)
    * @param {Object} hymn - Hymn object
    * @param {string} audioFilePath - Local audio file path
+   * @param {Object} credentials - Cloudflare R2 credentials
    * @returns {Promise<boolean>} Upload success
    */
-  async uploadAudioFile(hymn, audioFilePath) {
+  async uploadAudioFile(hymn, audioFilePath, credentials = null) {
     try {
-      // This would integrate with your chosen hosting service
-      // For now, just return success
+      if (AUDIO_CONFIG.ENVIRONMENT === 'cloudflare' || AUDIO_CONFIG.ENVIRONMENT === 'cloudflare-r2') {
+        return await this.uploadToCloudflareR2(hymn, audioFilePath, credentials);
+      }
+      
+      // Fallback for other environments
       console.log(`Would upload audio for hymn ${hymn.id} from ${audioFilePath}`);
       return true;
     } catch (error) {
       console.error('Failed to upload audio file:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Upload audio file to Cloudflare R2
+   * @param {Object} hymn - Hymn object
+   * @param {string} audioFilePath - Local audio file path
+   * @param {Object} credentials - Cloudflare R2 credentials
+   * @returns {Promise<boolean>} Upload success
+   */
+  async uploadToCloudflareR2(hymn, audioFilePath, credentials) {
+    try {
+      // This would use Cloudflare R2 API
+      // You'll need to implement the actual upload logic
+      const fileName = this.generateAudioFileName(hymn);
+      
+      console.log(`Uploading to Cloudflare R2: ${fileName}`);
+      console.log(`Source: ${audioFilePath}`);
+      console.log(`Hymn: ${hymn.collection} #${hymn.number} - ${hymn.title}`);
+      
+      // TODO: Implement actual Cloudflare R2 upload
+      // This would use the @cloudflare/workers-types and R2 API
+      
+      return true;
+    } catch (error) {
+      console.error('Failed to upload to Cloudflare R2:', error);
       return false;
     }
   }
@@ -185,12 +224,19 @@ class AudioManagementService {
         pros: ['Free', 'Easy setup', 'No external dependencies'],
         cons: ['Not scalable', 'Requires local server', 'No global access']
       },
+      cloudflare: {
+        name: 'Cloudflare R2 + CDN',
+        setup: 'Create R2 bucket + configure custom domain with Cloudflare CDN',
+        cost: '~$0.015/GB storage + FREE egress (up to 10M requests/month)',
+        pros: ['FREE egress bandwidth', 'Global CDN included', 'Cost-effective', 'Fast performance', 'No vendor lock-in'],
+        cons: ['Newer service', 'Requires Cloudflare account']
+      },
       production: {
-        name: 'AWS S3 + CloudFront CDN',
+        name: 'AWS S3 + CloudFront CDN (Deprecated)',
         setup: 'Create S3 bucket + CloudFront distribution',
         cost: '~$0.023/GB storage + $0.085/GB transfer',
-        pros: ['Scalable', 'Global CDN', 'Reliable', 'Cost-effective'],
-        cons: ['Requires AWS setup', 'Monthly costs']
+        pros: ['Scalable', 'Global CDN', 'Reliable', 'Mature service'],
+        cons: ['Requires AWS setup', 'Higher egress costs', 'Monthly costs', 'Deprecated - use Cloudflare R2 instead']
       },
       firebase: {
         name: 'Firebase Storage',
@@ -198,6 +244,60 @@ class AudioManagementService {
         cost: '~$0.026/GB storage + $0.12/GB transfer',
         pros: ['Easy integration', 'Good for mobile', 'Real-time updates'],
         cons: ['Higher transfer costs', 'Google dependency']
+      }
+    };
+  }
+
+  /**
+   * Get Cloudflare R2 setup instructions
+   * @returns {Object} Setup instructions
+   */
+  getCloudflareSetupInstructions() {
+    return {
+      steps: [
+        {
+          step: 1,
+          title: 'Create Cloudflare Account',
+          description: 'Sign up at cloudflare.com if you don\'t have an account'
+        },
+        {
+          step: 2,
+          title: 'Create R2 Bucket',
+          description: 'Go to R2 Object Storage → Create bucket → Name it "cfl-hymnal-audio"'
+        },
+        {
+          step: 3,
+          title: 'Configure Public Access',
+          description: 'Set bucket to public access and configure CORS for your app domain'
+        },
+        {
+          step: 4,
+          title: 'Set up Custom Domain (Optional)',
+          description: 'Configure a custom domain like "audio.yourdomain.com" for better branding'
+        },
+        {
+          step: 5,
+          title: 'Get API Credentials',
+          description: 'Generate API token with R2 permissions for uploads'
+        },
+        {
+          step: 6,
+          title: 'Update App Configuration',
+          description: 'Update AUDIO_CONFIG with your R2 bucket URL and set ENVIRONMENT to "cloudflare"'
+        }
+      ],
+      benefits: [
+        'FREE egress bandwidth (no data transfer costs)',
+        'Global CDN included with Cloudflare',
+        'Lower storage costs than traditional cloud storage',
+        'Fast performance worldwide',
+        'Simple setup and management'
+      ],
+      estimatedCosts: {
+        storage: '$0.015 per GB per month',
+        requests: 'FREE up to 10 million requests/month',
+        egress: 'FREE (unlimited)',
+        cdn: 'FREE with Cloudflare'
       }
     };
   }

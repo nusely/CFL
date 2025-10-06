@@ -10,7 +10,8 @@
       "backgroundColor": "#FF6B6B"
     },
     "assetBundlePatterns": [
-      "**/*"
+      "assets/images/*",
+      "assets/fonts/*"
     ],
     "ios": {
       "supportsTablet": true,
@@ -20,23 +21,21 @@
       "adaptiveIcon": {
         "backgroundColor": "#FF6B6B"
       },
-      "package": "com.cfl.hymnal"
+      "package": "com.cfl.hymnal",
+      "statusBarStyle": "dark-content",
+      "statusBarBackgroundColor": "#FFFFFF",
+      "enableProguardInReleaseBuilds": true,
+      "enableSeparateBuildPerCPUArchitecture": true,
+      "universalApk": false
     },
     "plugins": [
-      [
-        "expo-font",
-        {
-          "fonts": [
-            "./assets/fonts/OpenSans-Regular.ttf",
-            "./assets/fonts/OpenSans-Bold.ttf"
-          ]
-        }
-      ]
+      "expo-font"
     ],
     "extra": {
       "eas": {
-        "projectId": "6a4a1ee8-93f0-4c77-9b24-5886346d7a99"
+        "projectId": "c0a8fd1c-4b84-4bed-9366-784e72215ad8"
       }
-    }
+    },
+    "owner": "nusely"
   }
 }

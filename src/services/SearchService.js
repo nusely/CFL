@@ -222,16 +222,71 @@ class SearchService {
     return { ...this.defaultFilters };
   }
 
-  // Get recent searches (for future implementation)
-  getRecentSearches() {
-    // This would typically come from AsyncStorage
-    return [];
+  // Get recent searches from AsyncStorage
+  async getRecentSearches() {
+    try {
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const recentSearches = await AsyncStorage.getItem('recent_searches');
+      return recentSearches ? JSON.parse(recentSearches) : [];
+    } catch (error) {
+      console.error('Error getting recent searches:', error);
+      return [];
+    }
   }
 
-  // Save search to recent (for future implementation)
-  saveRecentSearch(query) {
-    // This would save to AsyncStorage
-    console.log('Saving recent search:', query);
+  // Save search to recent searches
+  async saveRecentSearch(query, hymns) {
+    try {
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const recentSearches = await this.getRecentSearches();
+      
+      // Find the first hymn that matches the search query
+      const matchingHymn = this.findMatchingHymn(query, hymns);
+      const hymnTitle = matchingHymn ? matchingHymn.title : query;
+      
+      // Remove if already exists and add to front
+      const filtered = recentSearches.filter(search => search !== hymnTitle);
+      const updated = [hymnTitle, ...filtered].slice(0, 10); // Keep only last 10
+      
+      console.log('Saving recent search:', query, '-> Hymn:', hymnTitle);
+      console.log('Updated recent searches:', updated);
+      
+      await AsyncStorage.setItem('recent_searches', JSON.stringify(updated));
+      return updated; // Return the updated list
+    } catch (error) {
+      console.error('Error saving recent search:', error);
+      throw error; // Re-throw to handle in component
+    }
+  }
+
+  // Helper method to find the first matching hymn for a search query
+  findMatchingHymn(query, hymns) {
+    if (!query || !hymns) return null;
+    
+    const searchTerm = query.toLowerCase();
+    
+    // Try to find exact matches first
+    for (const hymn of hymns) {
+      if (hymn.title && hymn.title.toLowerCase().includes(searchTerm)) {
+        return hymn;
+      }
+    }
+    
+    // Try to find partial matches
+    for (const hymn of hymns) {
+      if (hymn.title && hymn.title.toLowerCase().startsWith(searchTerm)) {
+        return hymn;
+      }
+    }
+    
+    // Try to find by number
+    for (const hymn of hymns) {
+      if (hymn.number && hymn.number.includes(searchTerm)) {
+        return hymn;
+      }
+    }
+    
+    return null;
   }
 }
 

@@ -12,6 +12,7 @@ import {
   Animated,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useHymn } from '../context/SimpleHymnContext';
@@ -349,8 +350,8 @@ const SpotifyAudioHymnsScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
-      <StatusBar backgroundColor="#FF6B6B" barStyle="light-content" />
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar backgroundColor="#FF6B6B" barStyle="light-content" translucent={false} />
       
       {renderHeader()}
       
@@ -375,7 +376,7 @@ const SpotifyAudioHymnsScreen = ({ navigation }) => {
           />
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 };
 

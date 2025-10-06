@@ -1,7 +1,6 @@
 {
   "cli": {
-    "version": ">= 16.17.4",
-    "appVersionSource": "remote"
+    "version": ">= 5.4.0"
   },
   "build": {
     "development": {
@@ -9,10 +8,27 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "android": {
+        "buildType": "apk",
+        "enableProguardInReleaseBuilds": true,
+        "enableSeparateBuildPerCPUArchitecture": true,
+        "universalApk": false
+      },
+      "ios": {
+        "simulator": true
+      }
     },
     "production": {
-      "autoIncrement": true
+      "android": {
+        "buildType": "aab",
+        "enableProguardInReleaseBuilds": true,
+        "enableSeparateBuildPerCPUArchitecture": true,
+        "universalApk": false,
+        "optimize": true
+      },
+      "ios": {
+        "autoIncrement": "buildNumber"
+      }
     }
   },
   "submit": {

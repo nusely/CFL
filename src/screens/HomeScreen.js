@@ -1,168 +1,144 @@
 import React, { useState, useEffect } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
   StyleSheet,
-  FlatList,
+  ScrollView,
   TouchableOpacity,
   RefreshControl,
   StatusBar,
+  Dimensions,
+  ImageBackground,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useHymn } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
-import HymnCard from '../components/HymnCard';
-import SectionHeader from '../components/SectionHeader';
-import SpotifyAudioHymnsScreen from './SpotifyAudioHymnsScreen';
+import { getAllHymns, getHymnsByCollection } from '../data';
 
-const HomeScreen = ({ navigation, route }) => {
+const { width } = Dimensions.get('window');
+
+const NewHomeScreen = ({ navigation, route }) => {
   const { 
     hymns, 
     favorites, 
     recent, 
-    isLoading, 
-    getFavoriteHymns, 
-    getRecentHymns 
+    isLoading 
   } = useHymn();
   
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState('all');
-  
-  // Reset tab when screen comes into focus
-  useFocusEffect(
-    React.useCallback(() => {
-      setActiveTab('all');
-    }, [])
-  );
+  const [stats, setStats] = useState({
+    totalHymns: 0,
+    lisHymns: 0,
+    tabHymns: 0,
+    audioHymns: 0,
+    favoritesCount: 0,
+    recentCount: 0,
+  });
+
+  // Calculate stats
+  useEffect(() => {
+    const allHymns = getAllHymns();
+    const lisHymns = getHymnsByCollection('LIS');
+    const tabHymns = getHymnsByCollection('TAB');
+    const audioHymns = allHymns.filter(hymn => hymn.hasAudio);
+    
+    setStats({
+      totalHymns: allHymns.length,
+      lisHymns: lisHymns.length,
+      tabHymns: tabHymns.length,
+      audioHymns: audioHymns.length,
+      favoritesCount: favorites.length,
+      recentCount: recent.length,
+    });
+  }, [hymns, favorites, recent]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    // Simulate refresh delay
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
   };
 
-  const getDataForTab = () => {
-    switch (activeTab) {
-      case 'audio':
-        return []; // Audio tab will use its own screen
-      case 'lis':
-        return hymns.filter(hymn => hymn.collection === 'LIS');
-      case 'tab':
-        return hymns.filter(hymn => hymn.collection === 'TAB');
-      case 'others':
-        return hymns.filter(hymn => hymn.collection === 'Others');
-      default:
-        return hymns;
-    }
+  // Get recent hymns (limit to 3)
+  const getRecentHymns = () => {
+    return recent.slice(0, 3).map(id => hymns.find(hymn => hymn.id === id)).filter(Boolean);
   };
 
-  const getTabTitle = () => {
-    switch (activeTab) {
-      case 'audio':
-        return 'Audio Hymns';
-      case 'lis':
-        return 'LIS Hymns';
-      case 'tab':
-        return 'TAB Hymns';
-      case 'others':
-        return 'Other Hymns';
-      default:
-        return 'All Hymns';
-    }
+  // Get favorite hymns (limit to 3)
+  const getFavoriteHymns = () => {
+    return favorites.slice(0, 3).map(id => hymns.find(hymn => hymn.id === id)).filter(Boolean);
   };
 
-  const renderHymn = ({ item }) => (
-    <HymnCard
-      hymn={item}
-      onPress={() => {
-        navigation.navigate('HymnDetail', { hymn: item });
-      }}
-    />
+  // Get popular hymns (limit to 3)
+  const getPopularHymns = () => {
+    // Return hymns that are commonly used in worship
+    // This could be based on themes like 'Worship', 'Praise', 'Thanksgiving'
+    return hymns.filter(hymn => 
+      hymn.themes && hymn.themes.some(theme => 
+        ['Worship', 'Praise', 'Thanksgiving', 'Love'].includes(theme)
+      )
+    ).slice(0, 3);
+  };
+
+  // Get recommended hymns (random mix of LIS and TAB)
+  const getRecommendedHymns = () => {
+    const lisHymns = hymns.filter(hymn => hymn.collection === 'LIS');
+    const tabHymns = hymns.filter(hymn => hymn.collection === 'TAB');
+    const allHymns = [...lisHymns, ...tabHymns];
+    
+    // Shuffle and take 4 random hymns
+    const shuffled = allHymns.sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 4);
+  };
+
+  const renderQuickAction = (title, subtitle, icon, onPress, color = theme.colors.primary) => (
+    <TouchableOpacity style={styles.quickAction} onPress={onPress}>
+      <View style={[styles.quickActionIcon, { backgroundColor: color }]}>
+        <MaterialIcons name={icon} size={24} color={theme.colors.white} />
+      </View>
+      <View style={styles.quickActionContent}>
+        <Text style={styles.quickActionTitle}>{title}</Text>
+        <Text style={styles.quickActionSubtitle}>{subtitle}</Text>
+      </View>
+      <MaterialIcons name="chevron-right" size={20} color={theme.colors.textSecondary} />
+    </TouchableOpacity>
   );
 
-  const renderTabButton = (tabKey, title, icon = null) => (
-    <TouchableOpacity
-      key={tabKey}
-      style={[
-        styles.tabButton,
-        activeTab === tabKey && styles.activeTabButton,
-      ]}
-      onPress={() => setActiveTab(tabKey)}
-    >
-      <View style={styles.tabButtonContent}>
-        {icon && (
-          <MaterialIcons 
-            name={icon} 
-            size={title ? 16 : 20} 
-            color={activeTab === tabKey ? theme.colors.white : theme.colors.text} 
-            style={styles.tabButtonIcon}
-          />
-        )}
-        {title && (
-          <Text
-            style={[
-              styles.tabButtonText,
-              activeTab === tabKey && styles.activeTabButtonText,
-            ]}
-          >
-            {title}
-          </Text>
-        )}
+  const renderCollectionCard = (title, subtitle, icon, count, onPress, color) => (
+    <TouchableOpacity style={[styles.collectionCard, { borderLeftColor: color }]} onPress={onPress}>
+      <View style={styles.collectionContent}>
+        <View style={styles.collectionIcon}>
+          <MaterialIcons name={icon} size={20} color={color} />
+        </View>
+        <View style={styles.collectionText}>
+          <Text style={styles.collectionTitle}>{title}</Text>
+          <Text style={styles.collectionSubtitle}>{subtitle}</Text>
+        </View>
+        <View style={styles.collectionCount}>
+          <Text style={[styles.collectionCountText, { color }]}>{count}</Text>
+        </View>
       </View>
     </TouchableOpacity>
   );
 
-  const renderSectionHeader = () => (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{getTabTitle()}</Text>
-      <Text style={styles.sectionSubtitle}>
-        {getDataForTab().length} hymns
-      </Text>
-    </View>
+  const renderHymnPreview = (hymn, onPress) => (
+    <TouchableOpacity style={styles.hymnPreview} onPress={onPress}>
+      <View style={styles.hymnPreviewContent}>
+        <Text style={styles.hymnPreviewNumber}>#{hymn.number}</Text>
+        <Text style={styles.hymnPreviewTitle} numberOfLines={1}>{hymn.title}</Text>
+        <Text style={styles.hymnPreviewCollection}>{hymn.collection}</Text>
+      </View>
+      <MaterialIcons name="chevron-right" size={16} color={theme.colors.textSecondary} />
+    </TouchableOpacity>
   );
-
-  const renderEmptyState = () => (
-    <View style={styles.emptyState}>
-      <Text style={styles.emptyStateIcon}>🎵</Text>
-      <Text style={styles.emptyStateTitle}>No Hymns Found</Text>
-      <Text style={styles.emptyStateSubtitle}>Try a different category</Text>
-    </View>
-  );
-
-  const data = getDataForTab();
-
-  // Show AudioHymnsScreen for audio tab
-  if (activeTab === 'audio') {
-    return <SpotifyAudioHymnsScreen navigation={navigation} />;
-  }
 
   return (
-    <View style={styles.container}>
-      <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" />
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" translucent={false} />
       
-      {/* Tab Navigation */}
-      <View style={styles.tabContainer}>
-        <View style={styles.mainTabs}>
-          {renderTabButton('all', 'All')}
-          {renderTabButton('lis', 'LIS')}
-          {renderTabButton('tab', 'TAB')}
-          {renderTabButton('others', 'Others')}
-        </View>
-        <View style={styles.cornerTab}>
-          {renderTabButton('audio', '', 'music-note')}
-        </View>
-      </View>
-
-      {/* Hymn List */}
-      <FlatList
-        data={data}
-        renderItem={renderHymn}
-        keyExtractor={(item) => item.id.toString()}
-        ListHeaderComponent={renderSectionHeader}
-        ListEmptyComponent={renderEmptyState}
+      <ScrollView 
+        style={styles.scrollView}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -171,10 +147,98 @@ const HomeScreen = ({ navigation, route }) => {
             tintColor={theme.colors.primary}
           />
         }
-        contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
-      />
-    </View>
+      >
+        {/* Welcome Header */}
+        <ImageBackground 
+          source={require('../../assets/images/cfl-hymn-image.jpg')}
+          style={styles.welcomeHeader}
+          imageStyle={styles.welcomeHeaderImage}
+        >
+          <View style={styles.welcomeOverlay}>
+            <Text style={styles.welcomeTitle}>Welcome to CFL Hymnal</Text>
+            <Text style={styles.welcomeSubtitle}>Songs of Faith & Worship</Text>
+            <View style={styles.statsContainer}>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{stats.totalHymns}</Text>
+                <Text style={styles.statLabel}>Total Hymns</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{stats.favoritesCount}</Text>
+                <Text style={styles.statLabel}>Favorites</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{stats.recentCount}</Text>
+                <Text style={styles.statLabel}>Recent</Text>
+              </View>
+            </View>
+          </View>
+        </ImageBackground>
+
+        {/* Collections */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Browse Collections</Text>
+          <View style={styles.collections}>
+             {renderCollectionCard(
+               'LIS Hymns',
+               'Lamb\'s Inspiring Hymns',
+               'book',
+               stats.lisHymns,
+               () => navigation.navigate('LISHymns'),
+               '#4CAF50'
+             )}
+             {renderCollectionCard(
+               'TAB Hymns',
+               'Tabernacle',
+               'auto-stories',
+               stats.tabHymns,
+               () => navigation.navigate('TABHymns'),
+               '#2196F3'
+             )}
+             {renderCollectionCard(
+               'Audio Hymns',
+               'No hymns with audio yet',
+               'music-note',
+               0,
+               () => navigation.navigate('SpotifyAudioHymns'),
+               theme.colors.accent
+             )}
+             {renderCollectionCard(
+               'Other Hymns',
+               'Additional hymns',
+               'library-music',
+               stats.totalHymns - stats.lisHymns - stats.tabHymns,
+               () => navigation.navigate('Search'),
+               theme.colors.primary
+             )}
+          </View>
+        </View>
+
+        {/* Hymn Recommendations */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Hymn Recommendations</Text>
+          {getRecommendedHymns().length > 0 && (
+            <View style={styles.contentSection}>
+              {getRecommendedHymns().map((hymn, index) => (
+                <View key={hymn.id}>
+                  {renderHymnPreview(hymn, () => navigation.navigate('HymnDetail', { hymn }))}
+                  {index < getRecommendedHymns().length - 1 && <View style={styles.separator} />}
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            {stats.totalHymns} hymns • No audio available yet
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -183,94 +247,214 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  tabContainer: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  mainTabs: {
-    flexDirection: 'row',
+  scrollView: {
     flex: 1,
-    gap: 8,
   },
-  cornerTab: {
-    marginLeft: 16,
-  },
-  tabButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.lightGray,
-    alignItems: 'center',
+  welcomeHeader: {
+    height: 200,
     justifyContent: 'center',
-    minWidth: 60,
-  },
-  activeTabButton: {
-    backgroundColor: theme.colors.primary,
-  },
-  tabButtonContent: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
+    marginHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 20,
+    borderRadius: 12,
+    overflow: 'hidden',
   },
-  tabButtonIcon: {
-    marginRight: 2,
+  welcomeHeaderImage: {
+    borderRadius: 12,
   },
-  tabButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: theme.colors.text,
-    textAlign: 'center',
+  welcomeOverlay: {
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    paddingHorizontal: 20,
+    paddingVertical: 30,
+    alignItems: 'center',
+    width: '100%',
+    borderRadius: 12,
   },
-  activeTabButtonText: {
-    color: theme.colors.white,
-  },
-  listContainer: {
-    padding: 16,
-    flexGrow: 1,
-  },
-  sectionHeader: {
-    marginBottom: 16,
-  },
-  sectionTitle: {
+  welcomeTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: theme.colors.text,
-    marginBottom: 4,
+    color: theme.colors.white,
+    marginBottom: 8,
   },
-  sectionSubtitle: {
+  welcomeSubtitle: {
     fontSize: 16,
-    color: theme.colors.textSecondary,
+    color: theme.colors.white,
+    opacity: 0.9,
+    marginBottom: 20,
   },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
+  statsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    width: '100%',
+    marginTop: 10,
+  },
+  statItem: {
     alignItems: 'center',
-    paddingVertical: 60,
   },
-  emptyStateIcon: {
-    fontSize: 64,
-    marginBottom: 16,
+  statNumber: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: theme.colors.white,
   },
-  emptyStateTitle: {
+  statLabel: {
+    fontSize: 12,
+    color: theme.colors.white,
+    opacity: 0.8,
+    marginTop: 4,
+  },
+  section: {
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+  },
+  sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: theme.colors.text,
-    textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 16,
   },
-  emptyStateSubtitle: {
+  quickActions: {
+    gap: 12,
+  },
+  quickAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  quickActionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  quickActionContent: {
+    flex: 1,
+  },
+  quickActionTitle: {
     fontSize: 16,
+    fontWeight: '600',
+    color: theme.colors.text,
+    marginBottom: 4,
+  },
+  quickActionSubtitle: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+  },
+  contentSection: {
+    marginBottom: 24,
+  },
+  contentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  contentTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: theme.colors.primary,
+    fontWeight: '500',
+  },
+  hymnPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  hymnPreviewContent: {
+    flex: 1,
+  },
+  hymnPreviewNumber: {
+    fontSize: 12,
+    color: theme.colors.primary,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  hymnPreviewTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: theme.colors.text,
+    marginBottom: 2,
+  },
+  hymnPreviewCollection: {
+    fontSize: 12,
+    color: theme.colors.textSecondary,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: theme.colors.border,
+    marginVertical: 8,
+  },
+  collections: {
+    gap: 12,
+  },
+  collectionCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  collectionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  collectionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.lightGray,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  collectionText: {
+    flex: 1,
+  },
+  collectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: theme.colors.text,
+    marginBottom: 4,
+  },
+  collectionSubtitle: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+  },
+  collectionCount: {
+    alignItems: 'center',
+  },
+  collectionCountText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  footer: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    paddingHorizontal: 20,
+  },
+  footerText: {
+    fontSize: 14,
     color: theme.colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 24,
   },
 });
 
-export default HomeScreen;
+export default NewHomeScreen;

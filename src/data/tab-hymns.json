@@ -36,7 +36,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true,
+    "hasAudio": false,
     "correspondingLIS": 1
   },
   {
@@ -76,7 +76,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true,
+    "hasAudio": false,
     "correspondingLIS": 2
   },
   {
@@ -118,7 +118,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true,
+    "hasAudio": false,
     "correspondingLIS": null
   },
   {
@@ -160,7 +160,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true,
+    "hasAudio": false,
     "correspondingLIS": null
   },
   {
@@ -204,7 +204,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true,
+    "hasAudio": false,
     "correspondingLIS": null
   },
   {
@@ -250,7 +250,961 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true,
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2007,
+    "number": "7",
+    "title": "O luʋɔ, ɖe nexaxa, gbɔdzɔa?",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "O luʋɔ, ɖe nexaxa, gbɔdzɔa?\nMekpɔ meli vivitia hea\nAkpɔ kekeli tso Xɔla me \nKple ablɔɖegbe nɔnɔ."
+      },
+      {
+        "number": 2,
+        "text": "To ku me yi agbe mavɔ me,\nEto me eye míekplɔe ɖo\nNuvɔ̃ magaɖu Fia miaɖzi o\nMiewu mesiwo ɖu dzi."
+      },
+      {
+        "number": 3,
+        "text": "Eƒe ŋ'gbedodo metrɔna o\nXɔe se ekem anyo na wò\nYi nagblɔ 'ƒe xɔxɔ nyanyui fia,\nXexea si le tsɔtsrɔ̃m la"
+      }
+    ],
+    "chorus": {
+      "text": "Trɔ ŋkuwò nakpɔ Yesu,\nKpɔ ya ƒe ŋku ɖeɖe me ko,\nEƒe ŋutikɔkɔe ana nakpɔ\n'Nyigba dzi nuwo\n        numaɖinuwoe."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2008,
+    "number": "8",
+    "title": "Le agbe ƒe mɔ kɔkɔeawo dzi la",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Le agbe ƒe mɔ kɔkɔeawo dzi la,\nAme geɖewo gbɔdzɔ,\nTso keli yi 'fi si viviti le,\nXɔ na dzi si le nu xam"
+      },
+      {
+        "number": 2,
+        "text": "Maƒo nu Yesu\nKple ƒe lɔlɔ ŋu,\n'Ƒe tsɔtsɔke ŋusẽ ŋu\nAxɔ na ame geɖewo\nMiwo nuteƒe yesiaxi ɖaa."
+      },
+      {
+        "number": 3,
+        "text": "Na, abe alesi wòna wò 'ne,\nLɔ̃ ame abe 'ƒetɔ ne\nNakpe ɖe wɔnamanɔsitɔ ŋu\nWɔ wò dɔ aŋkwaretɔe!"
+      }
+    ],
+    "chorus": {
+      "text": "Na mazu yayra,\nNa mazu yayra,\nLe ny' agbe me, Yesu naklẽ\nNa mazu yayra,\nO Xɔla do tom,\nNa mazu yayra n' amea ɖe egbe."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2009,
+    "number": "9",
+    "title": "Ne xɔlɔ̃wo able wò",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ne xɔlɔ̃wo able wò\nVɔvɔ̃wo tso mɔ,\nAmea ɖe lẽa be na wò\nYesu matrɔ o."
+      },
+      {
+        "number": 2,
+        "text": "Ne dziƒɔ do viviti\nAhom tu sesiẽ\nNya be na ele gbɔwò,\nYe metrɔna o."
+      },
+      {
+        "number": 3,
+        "text": "L'agbe ƒe viviti me,\nLɔlɔ aɖu dzi,\nDo dzi ɖe 'ƒe ŋusẽ ŋu,\nYesu matrɔ o."
+      }
+    ],
+    "chorus": {
+      "text": "Yesu matrɔ o,\nYesu matrɔ o,\nDzi kpl' anyigba nu ayi,\nKe Yesu matrɔ o."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2010,
+    "number": "10",
+    "title": "Kafu Abram ƒe Mawu",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Kafu Abram ƒe Mawu,\nEɖu fia dziƒɔ ʋii,\nNye ɣeyiɣi mavɔ tɔ,\nMawu lɔlɔ̃tɔ.\nNyee nye gã Yehowa,\nAnyigba, Dzi ʋu me,\nMebɔbɔ yra ŋkɔ kɔkɔe la,\nMayrae tegbee."
+      },
+      {
+        "number": 2,
+        "text": "Kafu Abram ƒe Mawu,\nƑe sedede na be\nMeƒɔ̃ ɖe te hekpɔ dzidzɔ\nTso egbɔ teẽ\nMegbe nyigba dzi nu\nƑe nunya, ŋkɔ, ŋusẽ\nEya ko azu nye gome\nNye mɔ sesẽ."
+      },
+      {
+        "number": 3,
+        "text": "Età eya ɖokui,\nMaɖo ŋu ɖe eŋu,\nManɔ hɔ̃ ƒe avalãwo dzi\nAyi dziƒo\nMaxɔ ŋusẽ tso 'gbɔ\nAdzi 'ƒe nukunuwo ha,\nYi mavɔ me."
+      },
+      {
+        "number": 4,
+        "text": "Dziɖulawo, 'ʋakɔ\nAkpe dam na Mawu\n\"Mido Trinita la ɖe dzi\"\nNye woƒe ɣli,\nAbram kple nye Mawu!\nManɔ dziƒoha me,\nTɔwoe enye ŋuse,\nFianyenye, mavɔtɔ."
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2011,
+    "number": "11",
+    "title": "Kplɔm dedie, O wò Yehowa",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Kplɔm dedie, O wò Yehowa,\nMɔzɔla menye l'afi,\nMegbɔdzɔ, woenye ŋusẽtɔ,\nÐem kple wò asi sesẽ la,\nDziƒɔ bolo, dziƒɔ bolo,\nNanam maɖu aɖi ƒo,\nNanam maɖu aɖi ƒo."
+      },
+      {
+        "number": 2,
+        "text": "Ʋu Kristalo vudo la azɔ\n'Fisi agbetsi la le\nNa dzo lĩlĩkpo keklẽ la\nNakplɔm le nye mɔzɔzɔ me,\nÐela sesẽ Ðela sesẽ\nWòenye nye akpoxɔnu,\nWòenye nye akpoxɔnu."
+      },
+      {
+        "number": 3,
+        "text": "Ne mezɔ Yordantɔ la nu\nNyà vɔvɔ̃wo le menye\nKɔm to tsi ƒe liblawo me\nBe maɖe Kanaan dedie\nKafuhawo, kafuhawo\nMadzi na wò ŋkɔ tegbee\nMadzi na wò ŋkɔ tegbee."
+      },
+      {
+        "number": 4,
+        "text": "Ðikeke, nuxaxa, veve\nVɔvɔ̃ manye tɔnye o,\nXɔse manye viviti o,\nEsi nye Xɔla do ŋgɔ\nKafuhawo, kafuhawo,\nMadzi na wò ŋkɔ tegbee,\nMadzi na wò ŋkɔ tegbee."
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2012,
+    "number": "12",
+    "title": "Mawu ƒe gbɔgbɔ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Mawu ƒe gbɔgbɔ\nÐi ɖe nye dzi dzi\nÐee l'anyigba dzi\nƲã eƒe kawo,\nBi kɔ, megbɔdzɔ,\nWòenye ŋusẽtɔ,\nWɔm malɔ̃ wò,\nAlesi malɔ̃ wòe."
+      },
+      {
+        "number": 2,
+        "text": "Mawu Fia, ɖe\nMede se be míalɔ̃wò oa?\nLuʋɔ̃, dzi susuwo keŋ nye tɔwò,\nFia nye dzi wòaku ɖ'atitsoga ŋu,\nO, na maɖi wò\nO, na makpɔ wò."
+      },
+      {
+        "number": 3,
+        "text": "Fiãm manya be etsɔ ɖe\n        mía gbɔ kpuie,\nFiãm be matsɔ agbe me\n        xaxawo,\nMatsi ɖikeke kple hũɖeɖe\n        ŋu,\nFiã dzigbɔɖim ne biabia meva\n        me o."
+      },
+      {
+        "number": 4,
+        "text": "Fiam malɔ̃wo 'be wò\n        dɔlawo ' ne,\nSese-le-lãme nanɔ menye\n        fuũ\nBaptise si dzi akpakpa le la,\nNye dzi, nye nɔƒe,\nWò lɔlɔ dzoxi."
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2013,
+    "number": "13",
+    "title": "Nuvɔ̃ kple nuxaxa yɔ nye",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Nuvɔ̃ kple nuxaxa yɔ nye\n        dzi kpɔ,\nŊutilã me nuwo gblẽ\nmɔkpɔkpɔ,\nYesu na keli kple\n        dzidzɔkpɔkpɔ,\nAzɔ enɔ menye ɣesiaɣi."
+      },
+      {
+        "number": 2,
+        "text": "Mekpɔ dzidzɔ dɔmenyo\n        wɔ nuku,\nKristo nye fiakuku,\nÐela kple Ha,\nEna eƒe agbe, agbemavɔ\nEkpɔ tanye mɔwo katã dzi."
+      },
+      {
+        "number": 3,
+        "text": "Ena kesinɔnuwo gbesi\n        agbe,\nEna nye lũʋɔ ƒe nuhĩahĩawo\nLe nye dzi me dzidzɔhawo\n        ɖiɖim,\nNe ekplɔyem, nye matra\n        gbeɖe o."
+      }
+    ],
+    "chorus": {
+      "text": "Mele keli me zɔm kple Yesu\n        nye Yesu,\nYesu, nye Yesu na viviti zu\n        keli,\nNam // ŋusẽ ne megbɔdzɔ\nDzidzɔ xaxa me,\nMele dedie ƒ'alɔ sesẽ me//"
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2014,
+    "number": "14",
+    "title": "Alẽkplɔla si lèa be na tɔwo",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Alẽkplɔla si lèa be na tɔwo,\n'Yaenye tɔnye\nNye medze o,\nEya nɔ fiazi dzi\nGake tɔnyee,\nElɔ̃ nuyɔ̃wɔla abe nye 'ne\n'Yaenye tɔnye,\nNyemate ŋu 'gblɔe\ngbeɖegbeɖe o,\nGake tɔnyee."
+      },
+      {
+        "number": 2,
+        "text": "Yesu gblẽ dziƒɔ ɖi be yeava ɖem\nYaenye tɔnye\nSi nyemedze o hã,\nEtsɔ ny'agba\nGake tɔnyee\nSi nye medze o hã enɔ menye,\nYaenye tɔnye, enɔ menye,\nNye magatrɔ adzɔ le egbɔ o\nL'abe tɔnyee."
+      },
+      {
+        "number": 3,
+        "text": "Akɔfaɖaa ɖe si tso dziƒɔ va,\n'Ya hã tɔnyee\nEva be wòafia Yesu ƒe lɔlɔ̃m,\n'Ya hã tɔnyee\nAlẽkplɔla, Xɔla Akɔfala\nwònye tɔnyee,\nYatae menya be ŋutinya\n        vavãe\nWokeŋ tɔnyee."
+      }
+    ],
+    "chorus": {
+      "text": "Tɔnye yɛ, tɔnye yɛ,\nEwɔ nuku nam, gake\nnyateƒee,\nBe tɔnye yɛ."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2015,
+    "number": "15",
+    "title": "Ne nublanui aɖe lé ŋkekea",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ne nublanui aɖe lé ŋkekea\nNe zã aɖe adidi hã\nKe luʋɔ̃ si kpɔ Yesu dzi ko,\nAkpɔ haa ɖe adzi."
+      },
+      {
+        "number": 2,
+        "text": "Ne atitsoga la akpe hã\nNe eɖiŋudodoa sẽ hã,\nKe Yesu axɔ wò keŋ atsɔ,\nEsia wòlõa wɔwɔ."
+      },
+      {
+        "number": 3,
+        "text": "Ne dzimaɖitsitsia ɖe li la,\nNe vevesesea ɖe li la,\nKe Yesu lɔ̃ be wòaɖewo ɖa\nNe wova atia te."
+      },
+      {
+        "number": 4,
+        "text": "Nuvɔ̃wɔla ɖeke meli o,\nMɔtraɖaa ɖeke meli o,\nKe Mawu na tsɔtsɔke wokeŋ\nTo Yesu Kristo me."
+      }
+    ],
+    "chorus": {
+      "text": "Yesu nukunuwola la,\nEde hadziɖzia de dzi la me\nÐeɖe, dzideƒo, ŋusẽ hadziɖzia ɖe,\nEde hadziɖzia ɖe dzi la me."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2016,
+    "number": "16",
+    "title": "Da agbeka ɖe blukɔƒu la me",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Da agbeka ɖe blukɔƒu la me\nNɔvia ɖe li esi dze be wɔaɖe,\nAmea ɖe nɔviŋutsu si dze be\nNada agbeka la na\nLe ŋɔdzi me."
+      },
+      {
+        "number": 2,
+        "text": "Da agbeka la kple asi sesẽ\nNukafae nelala hetsi megbe?\nKpɔɖa! ebubum,\nO, ɖabla kaba\nYe 'tsɔ agbeʋu la ye nayi kaba!"
+      },
+      {
+        "number": 3,
+        "text": "Da agbeka na dzɔgbevɔ̃etɔwɔ\nTsɔtsrɔ̃m ɖe afisi mede kpɔ o\nTetekpɔ, fiƒode, yaƒoƒo\nAkakawo kpuie ɖe blukɔƒu la me."
+      },
+      {
+        "number": 4,
+        "text": "Esusɔ vie xɔxɔ zã la ayi\nKpuie ko woava ɖo mavɔ ƒuta ma\nYi kaba, nɔvi, mega lala o\nKem da agbeka naɖe wokeŋ egbe."
+      }
+    ],
+    "chorus": {
+      "text": "Da agbeka la\nDa agbeka la\nAmea ɖe le tatram ɖa\nDa agbeka la\nDa agbeka la\nAmea ɖe bubum egbe."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2017,
+    "number": "17",
+    "title": "Mehiã Yesu, 'siaenye nye meʋuʋu",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Mehiã Yesu, 'siaenye nye meʋuʋu\nXɔlɔa ɖeke mesɔ kplii xaxa me o,\nMehiã Yesu sia, mehiãe dzidzɔtɔe\nSi amewo le wɔƒ'agba te\nYesu ko mehiã."
+      },
+      {
+        "number": 2,
+        "text": "Mehiã Yesu xɔla abe 'ya ne,\nXɔlɔ̃ si akplɔm n'agbemɔ dzi tsyɔ\nMehiã Yesu futɔwo xaxam ɖo\nNye ɖeɖe nyemateŋui o\nTaa mehiã Yesu."
+      },
+      {
+        "number": 3,
+        "text": "Mehiã Yesu vaseɖe nuwuwu\nVɔ̃wɔla Xɔlɔ̃, 'togbe meli o\nMehiã Yesu, xɔlɔ̃ bua ɖeke o,\nEnyoa dome wɔa nuteƒe\nẼ, mehiã Yesu."
+      }
+    ],
+    "chorus": {
+      "text": "Mehiã Yesu\nMehiã Yesu\nMehiã Yesu gbesiagbe\nMehiãe le kekeli me\nMehiãe ne ahom tutum\nGbesiagbe le nye mɔdzi\nẼ, mehiã Yesu."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2018,
+    "number": "18",
+    "title": "Ŋutinyaa ɖeke mehiã",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ŋutinyaa ɖeke mehiã\n        gbɔgblɔ wu\nAbe 'sia gbɔgblɔ 'ne o,\nMawu lɔlɔ̃ nyanyuie na\n        vɔ̃wɔlawo\nMado xoxo gbeɖe o."
+      },
+      {
+        "number": 2,
+        "text": "Gblɔ atitsoga ŋu\nnya kple dzidzɔ\nWomagatsɔe gbeɖe o\nŊutikɔkɔe yae le\nXɔla lalam\nAmesi ava ɖu Fia"
+      },
+      {
+        "number": 3,
+        "text": "Gblɔ ŋutinya le\ndenyigbawo dzi\nNa nuvɔ̃wɔla nasee\nAlesi Kristo ku be wòaɖewo\n'Ƒe lɔlɔ̃ ɖua vɔvɔ̃ dzi"
+      },
+      {
+        "number": 4,
+        "text": "Ŋutinya vivi la mewu nu o\nÐeko wòdze egɔme\nNe woaƒo ƒu amesiwo woɖe\nEya hã mewu nu o"
+      },
+      {
+        "number": 5,
+        "text": "Dzi si ke lɔ̃ xɔ nyanyuie\nla ɖe me\nXɔa Ðela ƒe lɔlɔ̃ la\nAga se ŋutinya bubu aɖe\nEsi wogblɔ le dziƒo"
+      }
+    ],
+    "chorus": {
+      "text": "De gbeƒã edziedzi\nDe gbeƒã edziedzi\nAmenuveve nyanyuie kɔkɔe la\nHia gbeƒã ɖeɖe ɣesiaɣi."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2019,
+    "number": "19",
+    "title": "Ne agbe me xaxawo tum",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ne agbe me xaxawo tum\nEye veve gba dzi nam\nNe meyi ɖɑxla ɖe gbedaɖaƒo la\nYesu ƒoa nu ye mɔkpɔkpɔ ɖo na"
+      },
+      {
+        "number": 2,
+        "text": "Gbesiagbe nukpekpe vana\nYe wòdoa nye xɔse kpɔ,\nViviti si na ne Yesu ƒo nu\nnam\nNe meyi ɖe ɣɑxlaƒe la me\n        ko."
+      },
+      {
+        "number": 3,
+        "text": "Ne dzidzɔ ɣe le keklẽm la\nEye ŋkeke me kɔ nyuie\nLe ɖekawɔwɔ me menɔa ƒ'afɔ nu,\nNe miẽkpe, meɖea nye lɔlɔ̃\n        fia nãe."
+      }
+    ],
+    "chorus": {
+      "text": "O Yesu,\nLe ɖekawɔwɔ nyuie ma me\nDzudzɔ li tso 'nyigba dzi hiã me la,\nLɔlɔ̃ goɖlo kple ŋuifafa l'afisi\nYesu kpɔ luʋɔ̃ gbedom ɖa."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2020,
+    "number": "20",
+    "title": "Beblea ɖeke mele dziƒo o",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Beblea ɖeke mele dziƒo o\nXaxa 'loo vevesese o\nDzi gbagbã xɔ abia ɖeke o\nNublanui haa ɖeke hã o\nMia ƒ'anyigba dzi lilikpowo\nMaxe dziŋgɔ me gbeɖe o\nKekle kple dzidzɔ anɔanyi\nKe avi hũɖeɖe abu."
+      },
+      {
+        "number": 2,
+        "text": "Miagaxe xɔfetu gbeɖe o\nDuga dzɔdzɔ magava o\nMíaƒe awuwo mavuvu o\nMaklo o, anɔ yeye ɖaa\nDɔ kple tsikɔ magawu mí o\nMíaga nɔ ahedada me o\n'Labe dziƒo kesinɔnuwo\nWonye via kɔkɔewo keŋ tɔ."
+      },
+      {
+        "number": 3,
+        "text": "Ʋɔɖoɖo sesẽa ɖeke o\nKunuwowɔa ɖeke o,\nYɔdo manɔ togbewo dzi o\n'Labe ku manɔ anyi o\nAmetsitsiwo agbɔ ɖe me\nWoatrɔ ɣeyiɣi ɖeka me\nWoazu abe Eyama ene\nWoakle wu ɣe kple\nɣleti siãa."
+      }
+    ],
+    "chorus": {
+      "text": "Meyina ɖe du nyuie kema me,\nSi nye Aƒetɔ dzra ɖo nam\nAfisi amesi woɖe la\nDzi ha kɔkɔe na fiazikpuia\nƔeaɖewoɣi dziƒo yiyi dzroam\nBe makpɔ eƒe ŋutikɔkɔe\nDzidzɔha wòanye ne makpɔ\n        nye Ðela la\nLe sikadu nyuie kema me ɖa."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2021,
+    "number": "21",
+    "title": "Xɔ ny' agbe ye na wòanɔ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Xɔ ny' agbe ye na wòanɔ\nKɔkɔe na wò Aƒetɔ\nXɔ ny' asiwo na woaʋã\n//Le wò lɔlɔ̃ ŋuse me//"
+      },
+      {
+        "number": 2,
+        "text": "Xɔ ny'afɔwo na woanɔ\nNyuie, sesiẽ na wò ɖaasi\nXɔ ny'agbe, na madzi ha\n//Ɣesiaɣi na wò Fia la//"
+      },
+      {
+        "number": 3,
+        "text": "Xɔ sika kple klosalo\nÐeke manye tɔnye o\nXɔ nye ŋkeke, ɣeyiɣiwo\n//Woayɔ.fuũ kple kafukafu//"
+      },
+      {
+        "number": 4,
+        "text": "Nye lɔlɔ̃ nanye tɔwò\nYa maganye tɔnye o\nXɔ nye dzi wòanye tɔwò\n//Ye wòanye nɔƒe na wò//."
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2022,
+    "number": "22",
+    "title": "Ðe míakpɔ kpeɖeŋutɔ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ðe míakpɔ kpeɖeŋutɔ\nEsi anya míaƒɛ dzi woa?\nN'agbe ƒe ŋuwo tɔ wò, wo ʋu ɖuɖum\nAmesi akpɔ nublanui na mí\nLe lɔlɔ̃ me\nAna Yayra vavãtɔ si míehiã la mí."
+      },
+      {
+        "number": 2,
+        "text": "Ðe míakpɔ kpeɖe ŋutoa ɖe\nNe agba la kpekpem ma\nNe gbafa ƒo mí, miedz' anyi kple vɔvɔ̃\nAmekae afɔ mí ɖe te'\natsɔ agba akpe mí\nYe wòakpla 'fe mavɔ\nbɔwɔ kɔ na mí."
+      },
+      {
+        "number": 3,
+        "text": "Ðe míakpɔ kpeɖeŋutɔ\nSi naa ŋuifafa vɔ̃wɔlaa?\nNe vevesese te eƒe dzi ɖe to,\nAmekae ana tsɔtsɔke\nsi ana mi gbɔdzɔe ma?\nAmeka ƒe ʋu ana ŋutikɔklɔa?"
+      },
+      {
+        "number": 4,
+        "text": "Ameka akpe ɖe mía ŋu\nne mía ŋusẽ le vɔvɔ̃m?\nNe míaɖɔ ku ƒe tsibablawo\n me ma,\nAna míaƒe mɔ dzi na kɔ\nAnya ɖikeke, vɔvɔ̃a\nAkplɔ mía gbɔgbɔwo to\ntɔɖoɖɔ dzi."
+      }
+    ],
+    "chorus": {
+      "text": "Ẽ, Eya deka koe\nYesu koe nye yayratɔ vavã la,\nNe xaxa te luʋɔ̃ ɖi\nNe ƒutsotsoewo nyrã\nN'ehiã xɔlɔ̃, kpeɖeŋutɔ,\nYesu li."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2023,
+    "number": "23",
+    "title": "Elẽ eƒe awuulaya la to",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Elẽ eƒe awuulaya la to\nEsi wòte ɖe 'ŋu\nLe ameha siwo le ŋu domee\nWòkpɔ gbedada le."
+      },
+      {
+        "number": 2,
+        "text": "Eva dze klo ɖe egbɔ le vɔvɔ̃m\nEnya Aƒetɔ la\nEnya be 'ƒe ŋusẽ da gbe ye ŋu,\nŊusẽ doa wu enu."
+      },
+      {
+        "number": 3,
+        "text": "Egblɔ na nyɔnua be\n\"ɖe dzi ɖi fa\",\nWò xɔse la ɖe wò\nŊutifafa si ƒo gɔmesese ta,\nYɔ 'ƒe luuɔ̃ me fuũ."
+      }
+    ],
+    "chorus": {
+      "text": "O lẽ eƒe awu la to\nEye akpɔ ɖeɖe\nEƒe ŋusẽ ɣeyiɣi sia\nAna agbe yeye wò."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2024,
+    "number": "24",
+    "title": "Wònya lanye akaɖi nam",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Wònya lanye akaɖi nam\nKeli na nye afɔtoƒe\nAkplɔm, aɖem tso nuvɔ̃ me\nYe wòafia dziƒɔ mɔ lam."
+      },
+      {
+        "number": 2,
+        "text": "Wò nya Aƒetɔ eli ɖaa\nEli ke zã le dziƒɔ\nWò nuteƒewɔwɔ n' amewo\nNɔa nyi yi mavɔ me."
+      },
+      {
+        "number": 3,
+        "text": "Le ŋdi le ŋdɔ, le zã me\nMadzi ha akafu wò\nWòenye nye gome Aƒetɔ\nYe anɔ nenema ɖaa."
+      },
+      {
+        "number": 4,
+        "text": "To yama me wogblɔ wò nya la,\nXɔla ŋdi ɣletivi, \nxɔxɔ kple ŋuifafa va,\nNa mɔtralawo katã."
+      }
+    ],
+    "chorus": {
+      "text": "Medzra wò nya ɖe nye dzi me,\nBena magawo nuvɔ̃ o\n//Magawo nuvɔ̃ o//\nMedzra wò nya ɖe nye dzi me."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2025,
+    "number": "25",
+    "title": "Mawu ƒe gbeƒãɖeɖee nye si",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Mawu ƒe gbeƒãɖeɖee nye si\nWotutu nye nuvɔ̃wo ɖa\nNe medo dzi ɖe xɔxɔʋua ŋu\nWo tutu nye nuvɔ̃wo ɖa."
+      },
+      {
+        "number": 2,
+        "text": "Nye dzi dahe kpɔ dzidzɔ azɔ\nWotutu nye nuvɔ̃wo ɖa\nŊuifafa blibo zu tɔnye\nWotutu nye nuvɔ̃wo ɖa."
+      },
+      {
+        "number": 3,
+        "text": "Manɔ Fia la ŋku me gbeaɖegbe,\nWotutu nye nuvɔ̃wo ɖa\nMadzi ha kpl' amesiwo woɖe\nWotutu nye nuvɔ̃wo ɖa."
+      }
+    ],
+    "chorus": {
+      "text": "Wotutu nye nuvɔ̃wo ɖa\nWotutu nye nuvɔ̃wo ɖa\nWoɖi nye vɔ̃wo ɖe ƒu la ƒe\ngogloƒe,\nWotutu nye nuvɔ̃wo ɖa."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2026,
+    "number": "26",
+    "title": "Kristo le atitsoga la ŋu",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Kristo le atitsoga la ŋu\nKu na vɔ̃wɔla, Xe 'ƒe fewo,\nAlevia ƒe ʋu klɔ ŋutiwò\nEye mato, ŋutiwò ayi."
+      },
+      {
+        "number": 2,
+        "text": "Nuvɔ̃wɔla gãwo Yesu ɖe\nEsia ŋugbe wòdo be yeawɔ\nKlɔ wò nuvɔ̃ le vudo la me\nEye mato ŋutiwò ayi."
+      },
+      {
+        "number": 3,
+        "text": "Ʋɔnudɔdrɔ gbɔna namí keŋ\nAmesiame axɔ 'ƒe fetu\nƔla ɖokuiwo ɖe ŋuiklɔ vuame\nEye mato ŋutiwò ayi."
+      },
+      {
+        "number": 4,
+        "text": "O, amenuveve lɔlɔ̃ gã\nO, dɔmenyonyo nyateƒe tɔ\nDi amenuveve le vua te\nEye mato ŋutiwò ayi."
+      }
+    ],
+    "chorus": {
+      "text": "///Ne mekpɔ ʋu la///\nMato ŋutiwò, ŋuwò ayi."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2027,
+    "number": "27",
+    "title": "Mele bubum si Yesu kpɔm",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Mele bubum si Yesu kpɔm\nLe zã si vuvɔ wɔm me\nEkpla eƒe asi kɔ nam\nHekplɔm yi etɔwo gbɔ."
+      },
+      {
+        "number": 2,
+        "text": "Ekplɔm kple 'ƒe asi xɔabi\nYi eƒe sitsoƒe la,\nEɖe eƒe lɔlɔ̃nu fiãm\nKple eƒe dziƒo dzudzɔ."
+      },
+      {
+        "number": 3,
+        "text": "Ne viviti do ƒo xlãm la\nManɔ dedie le egbɔ\nFutɔwo madu dzinye o\nNe mese Xɔla ƒe gbe."
+      }
+    ],
+    "chorus": {
+      "text": "//Ɣaɣlaƒe xɔasi//\nLe 'ƒe lɔlɔ̃ sitsoƒe\nVɔvɔ̃ meli o\nNe ny'Aƒetɔ li\nMabe ɖe 'ƒe lɔlɔ̃ me."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2028,
+    "number": "28",
+    "title": "Elɔ̃m kple lɔlɔ̃ mavɔ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Elɔ̃m kple lɔlɔ̃ mavɔ\n'Na menya menuveve\nEsi tso gbɔgbɔ la gbɔ\nWoẽfia esiam be magblɔ\nO ŋutifafa blibo\nO wokeŋ tso Mawu me\n//Le lɔlɔ̃ mavɔ ma me\nNye kple ya míezu ɖeka"
+      },
+      {
+        "number": 2,
+        "text": "Dziŋgɔli me ɖa kɔ nyuie\nYe anyigba dzi da ma\nNu le dzi kple anyigba\nŊku si gbe Kristo mekpɔ o\nXeviwo dzidzɔha dzim\nDzodzom le ŋuikɔkɔe me\n//Si menya yama azɔ\nNye kple ya miezu ɖeka//"
+      },
+      {
+        "number": 3,
+        "text": "Nusiwo nye ŋɔdzi kpɔ\nWo magadzi ŋɔ nam o\nMele mavɔ bɔwo me\nMlɔ anyi ɖe ƒ'akɔ nu\nO, manɔ afima ɖa\nMegbe vɔvɔ̃ ɖikeke\n//Si nye to sesẽ ƒe gbe,\nNye kple ya miezu ɖeka.//"
+      },
+      {
+        "number": 4,
+        "text": "Etɔ ko mezu tegbee\nNukaa ɖem ɖa ƒ'etɔa gbɔ?\nAa! Dzudzɔ gaã ka wòanye\nKristo nɔa lɔlɔ̃ dzi me\nDzi kpl' anyigba nu ayi\nKekeli hã nebu ɖa\n//Nye kple Mawu mianɔ nyi\nNye kple ya miezu ɖeka.//"
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2029,
+    "number": "29",
+    "title": "Mekaa ʋu 'menuvevɔa?",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Mekaa ʋu 'menuvevɔa?\nYesu ateŋua ʋui\nEsi mebia tsɔtsɔke\nYesu yayratɔ awɔe."
+      },
+      {
+        "number": 2,
+        "text": "Meka ɖe nye nuvɔ̃ ɖa?\nYesu ateŋua ɖee\nAwɔ menye, gota nyuie\nYesu yayratɔ awɔe."
+      },
+      {
+        "number": 3,
+        "text": "Mekaa ɖu ɖikeke dzi?\nYesu ateŋua awɔe\nAtutu ny' aɖatsiwo\nYesu yayratɔ awɔe."
+      },
+      {
+        "number": 4,
+        "text": "Mekaa nye xɔ̃nye lɔlɔ̃a?\nYesu ateŋua nyee\nAlɔ̃m seɖe nuwuwu\nYesu yayratɔ awɔe."
+      }
+    ],
+    "chorus": {
+      "text": "Yesu ateŋua ʋui\nWò Ðela lɔlɔa awɔe\nAwɔ wò didiwo katã dzi\nYesu yayratɔ awɔe."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
+    "correspondingLIS": null
+  },
+  {
+    "id": 2030,
+    "number": "30",
+    "title": "Gbesiagbe mekpɔ be wòte",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Gbesiagbe mekpɔ be wòte\nnye dzi de Yesu ŋu\nEnyo ŋutɔ wu sikaŋdi\nKekle ƒe ŋuikɔkɔe\nEzu nɔnɔmetata nyuie le\ndrɔeƒe ke hã nam,\nŊkekewo katã me la\nEvivina nam ŋutɔ."
+      },
+      {
+        "number": 2,
+        "text": "Eƒe ŋutikɔkɔe klẽ nam si mele adzɔge\nEnyo wu seƒoƒo, klẽ wu ŋdi ɣletivi keklẽ,\nEna nusi nye gbɔgbɔ le didim enuenu,\nŊkekewo katã me la vivina nam ŋutɔ."
+      },
+      {
+        "number": 3,
+        "text": "Ne nye dzi le kpekpem\nEva na kpl' akɔfafa\nEkɔm ɖe akɔnu ne nuxaxa\nte nye dzi ɖi\nMelɔ̃ Kristo si tsɔ nye agbawo ɖe 'ƒe ŋuilã dzi\nŊkekewo katã me evivi na nam ŋutɔ."
+      }
+    ],
+    "chorus": {
+      "text": "Afa mateŋ anyo le\n sikafuta ma o,\nFima avivi awu tsã\nŋkekewo katã."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false,
     "correspondingLIS": null
   },
   {
@@ -293,7 +1247,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 1001,
@@ -335,7 +1289,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 1003,
@@ -377,7 +1331,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 251,
@@ -419,7 +1373,7 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 1004,
@@ -457,6 +1411,552 @@
     "audioFile": "",
     "year": "",
     "language": "Ewe",
-    "hasAudio": true
+    "hasAudio": false
+  },
+  {
+    "id": 2031,
+    "number": "31",
+    "title": "XEXEAME NUWO KEŊ DZO",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Xexeame nuwo keŋ dzo le nye dzi me\nAzɔ̃ mekpɔ ɖeɖe to ʋu la me\nMebɔbɔ ɖe atitsoga la te\nYesu ƒe ʋu klɔ ŋunye mefu abe sno 'ne."
+      },
+      {
+        "number": 2,
+        "text": "Gbe ɖeka mebu yiɖe nuvɔ̃ me\nZu abɔyɔ na nudzodzro le menye,\nLe vɔvɔ̃m hedo ɖe Mawu ŋku me\nGake azɔ̃ la Yesu ƒe ʋu klɔ ŋutinye."
+      },
+      {
+        "number": 3,
+        "text": "Woblam ɖe kame kpɔ, azɔ̃ wotum,\nNye ŋkuwo gbã kpɔ, azɔ̃ mele nu kpɔm\nMeku kpɔ azɔ̃ mel' agbe Kristo me\nBe míagblɔ 'ƒe ŋutifafa na xexeame.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Melɔ̃e, melɔ̃e\nElabe yaelɔ̃m gbã\nExe fe ɖe nye ɖeɖe ta\nLe Kalvari."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2032,
+    "number": "32",
+    "title": "AFIMA TRƆ̃SUBƆLAWO TSƆTSRƆ̃M",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Afima trɔ̃subɔlawo tsɔtsrɔ̃m\nAfima nuvɔ̃ ŋusẽwo le\nMíatsɔ amenuveve gaã yi\nMíayi míagblɔ dzidzɔ nyanyuie la."
+      },
+      {
+        "number": 2,
+        "text": "Afima tetekpɔwo ame yɔm\nFima nuvlowɔwɔ be do\nMíagblɔ 'mesi ɖu dzi la na wo\nAgblɔ Kristo si míekpɔ na wo."
+      },
+      {
+        "number": 3,
+        "text": "'Fimae kukulawo ame yɔm le\nWole tsatsam blukɔ tsiɖia me,\nWo lalam woase Yesu ŋu nya\nWo míayɔm, ɖe mava míagbɔ oa?\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Afimae, akpeakpewo le kukum 'fima\nAfima Mawu ƒe susuwo le tɔtrɔm le\nAfima dzi do vivitiwo le nu xam le\nMíado gbeɖa ɖe luɔ̃wo ta."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2033,
+    "number": "33",
+    "title": "ÐE WÒ DZI KPEKPEM LÈ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ðe wò dzi kpekpem lè\nblanui, gbɔdzɔa?\nTsɔ wòa gbawo na Yesu\nEle gbɔwò natsɔ wòa gbawo nɛ,\nNatsɔ wòa gbawo nɛ."
+      },
+      {
+        "number": 2,
+        "text": "Ne tetekpɔ te wò luuɔ̃ ɖ'anyi\nTsɔ wòa gbawo na Yesu\nYi egbɔ naʋu wò nuvɔ̃ me nɛ,\nNatsɔ wòa gbawo nɛ."
+      },
+      {
+        "number": 3,
+        "text": "Dɔlèlè gaƒoƒo didiwo me\nTsɔ wòagbawo na Yesu\nN'edze si wò ŋuilã gbɔdzɔgbɔdzɔ\nNatsɔ wòa gbawo nɛ."
+      },
+      {
+        "number": 4,
+        "text": "Naneke mele sue nɛ matsɔ o\nTsɔ wòa gbawo na Yesu\nÐe wòtri akɔa, nuka nele lalam?\nNatsɔ wòa gbawo nɛ.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Tsɔ wòa gbawo na Yesu\nTsɔ wòa gbawo na Yesu\nYesu atsɔ woagbawo keŋ\nNatsɔ wòa gbawo nɛ."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2034,
+    "number": "34",
+    "title": "NE ƑU NYANYRA LE SISIM",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ne ƒu nyanyra le sisim\nÐe dzi nye le xaxa me\nŊutifafa yɔm, menya\nNe ya la le sesẽm hã\nSeke nyuie le asinye\nSi ateŋu aɖu dzi."
+      },
+      {
+        "number": 2,
+        "text": "Ƒutsotsoe sesẽ ƒo xlam\nŊɔdziwo le gogloƒe\nLilikpowo tsyɔ dziŋgɔ\nEye ahom le tutum\nKe mele ahom nyanyra me\nNye seke le agakpe dzi."
+      },
+      {
+        "number": 3,
+        "text": "Me se sekea ƒe ŋusẽ\nSi ahom la tu va kpem\nYe ka si nye mekpɔ o\nXɔ nye agba kpekpea hetsɔ\nMeto ahom la me dedie\nVaseɖe 'ƒe nuwuwu."
+      },
+      {
+        "number": 4,
+        "text": "Xaxawo tem ɖe anyi\nVevewo ƒo ɖe dzinye\nTetekpɔwo le ame tram\nAhomwo tsyɔ keli dzi\nKe Kristo me mele te\nNye seke le te sesiẽ.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Nye seke la li sesiẽ\nƑo sesiẽ, O, ahomu!\nÐe nye ʋu sue sia dzi hã\nƑ' amenuveve aɖem\nEsi nye seke la li sesiẽ."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2035,
+    "number": "35",
+    "title": "TSƆ WÒ MƆ 'ƑETƆ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Tsɔ wò mɔ 'Ƒetɔ\nNatsɔ wò mɔa?\nWòenye zemela\nNyee nye tsu la\nNamem ye nawɔm\n'Lesi nɛlɔ̃\nSi mele lalam\nLe lalam kpoo."
+      },
+      {
+        "number": 2,
+        "text": "Tsɔ wò mɔ Ƒetɔ\nNatsɔ wò mɔ\nDzro menye dom kpɔ\n'Ƒetɔ egbe!\nFu abe Sno ene\nKlɔm fifi sia\nLe ŋkuwò me ko\nMede ta agu."
+      },
+      {
+        "number": 3,
+        "text": "Tsɔ wò mɔ 'Ƒetɔ\nNatsɔ wò mɔ\nMexɔa bi gbɔdzɔ\nKpeɖe ŋunye\nŊusẽwo katã\nWonye tɔwò\nLém, na mahaya\nÐela kɔkɔe."
+      },
+      {
+        "number": 4,
+        "text": "Tsɔ wò mɔ 'Ƒetɔ\nNatsɔ wò mɔ\nNalẽm ɖe asi\nManɔ dedie\nYɔm kple wò gbɔgbɔ\nBena woakpɔ\nKristo ɣesiaɣi\nSi le menye.\n-------------------------------------------"
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2036,
+    "number": "36",
+    "title": "ANYE AFISI ŊƆDZINU GEƉEWO ƔLA ƉO",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Anye afisi ŋɔdzinu geɖewo ɣla ɖo\nAnye 'fisi ɣe keklẽ le mekpɔ ŋuifafa\nKe nu ɖeka menya zã me loo kekeli\nNe Yesu le gbɔnye\nMayi 'fisiafi."
+      },
+      {
+        "number": 2,
+        "text": "Anye be matsɔ agbenya yayra vavã la\nTo 'nyigba xɔ dzɔ dzi\nYi 'mesiwo tsɔtsrɔ̃m gbɔ\nNe anye be aflaga koe matsɔ hã la\nNe Yesu le gbɔnye\nMayi 'fisiafi."
+      },
+      {
+        "number": 3,
+        "text": "Ke n'anye matsɔ nye atitsoga l'aƒe\nSi ame bubuwo tso fua kple wɔƒe agbawo\nMaɖo nye xɔse kpɔ\nƲu eƒe nunya me\nNe ele gbɔnye la manɔ fisiafi."
+      },
+      {
+        "number": 4,
+        "text": "Nye matsi tre ɖe Aƒetɔ ƒe nunya nu o\nNye didi nye be madze eƒe nya la yome\nNe mayi anɔ afii alo afime\nManɔ nye Ðela gbɔ\nAnyo fisiafi.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Ne Yesu le gbɔnye\nMayi 'fisiafi\nFisiafi manɔ\nEnye dziƒo nam\nN'le 'fima\nMebui be enyo be\nMatsɔ ƒ'atitsoga\nNe Yesu le gbɔnye\nMayi 'fisiafi."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2037,
+    "number": "37",
+    "title": "NYE ƑE GEƉEWO YƆ FŨ KPLE DADA",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Nye ƒe geɖewo yɔ fũ kple dada\nNyemebua 'Ƒetɔ si woklã o\nNyemenya be nye tae woku le Kalvari o"
+      },
+      {
+        "number": 2,
+        "text": "Mawunya fiã num nye nuvɔ̃ ŋu\nEye me ʋuʋu nye nuvɔ̃ ta\nSeɖe nye luvɔ̃ trɔ kuku ɖem le Kalvari."
+      },
+      {
+        "number": 3,
+        "text": "Azɔ̃ metsɔ nuwo keŋ na Yesu\nMexɔe dzidzɔtɔe bena nye Fiae,\nAzɔ̃ nye luuɔ̃ ateŋ dzi ha Kalvari ŋu"
+      },
+      {
+        "number": 4,
+        "text": "O lɔlɔ̃ si ɖo xɔxɔ sia anyi\nO menuveve si hee vae nam\nMawu ƒe keke kple goglo me le Kalvari.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "'Menuveve gã le afima\nTsɔtsɔke sɔgbɔ afima nam\nNye luʋɔ̃ si xaxa kpɔ ɖeɖe le\nKalvari."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2038,
+    "number": "38",
+    "title": "LE 'ƑE AƲALÃWO TE MANƆ DEDIE",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Le 'ƒe aʋalãwo te manɔ dedie,\nNe ahom tu le zã titina hãa\nMaɖo ŋu ɖe ŋu\nMenya be adzram ɖo\nExɔ nam eye mezu eƒe vi."
+      },
+      {
+        "number": 2,
+        "text": "Eƒe aʋalãwo te nye sitsoƒe\nDzi trɔna ɖe eƒe dzudzɔ ŋuti\nNe dɔyɔyɔ ɖeke mele nyigba dzi o\nMakpɔ akɔfafa eye ayram."
+      },
+      {
+        "number": 3,
+        "text": "Le 'ƒe aʋalã te\nDzidzɔ xɔasi\nFima mabé ɖo seɖe xaxawo 'ayi,\nDzram ɖo kpɔ tanye nuvɔ̃ ɖia mawɔm o,\nDzudzɔ le Yesu me dedie tegbee.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Le eƒe aʋalãwo te\nAmekae aɖe mí ɖa?\nNye luuɔ̃ anɔ ƒe aʋalã te\nÐedie mavɔmavɔ me."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2039,
+    "number": "39",
+    "title": "YESU XƆA VƆ̃WƆLAWO",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Yesu xɔa vɔ̃wɔlawo\nGblɔ amenuveve sia\nNa amesiwo tra mɔ\nAmesiwo dze anyi la."
+      },
+      {
+        "number": 2,
+        "text": "Va, ne wòana dzudzɔ wò\nDo dzi de ŋu 'ƒe nya nyo\nAxɔ nuvɔ̃wɔla la\nKristo xɔa vɔ̃wɔlawo."
+      },
+      {
+        "number": 3,
+        "text": "Nye dzi magabu fɔm o\nMedza le se la ŋku me\nAmesi klɔ ŋunye keŋ\nEwɔe seɖe nuwuwu."
+      },
+      {
+        "number": 4,
+        "text": "Kristo xɔa vɔ̃wɔlawo\nExɔ nye hã kple nye vɔ̃\nEklɔ ɖiƒoƒowo ɖa\nNye kplii míade dziƒo ma.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Dzi ha sia 'ye nadzi ake\nKristo xɔa vɔ̃wɔ vɔ̃wɔlawo\nNa gbedasi la me nakɔ\nKristo xɔa vɔ̃wɔlawo."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2040,
+    "number": "40",
+    "title": "DO GBEƉA NE NUWO GBLẼ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Do gbeɖa ne nuwo gblẽ\nEye vɔvɔ̃wo ƒo xlã wò\nMawu lɔlɔ̃a ase wò gbe\nDo dzi ɖe ŋu eya li ɖaa"
+      },
+      {
+        "number": 2,
+        "text": "Do gbeɖa nɔa nyi kpoo\nNusi vana tso eya gbɔ\nEƒe ŋgbedodowo va me\nM'aɖe nusi nyo la ɖa o."
+      },
+      {
+        "number": 3,
+        "text": "Do gbeɖa nakpɔ ŋ'sẽ\nDziƒoha neɖi wòdzi me\nSeɖe ɖokui naku vɔ keŋ\nWò susu nanɔ 'yama ŋu.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Do gbeɖa ne ŋkuwo dzi tsyɔ\nTsɔ wò hiãwo yi ɖe egbɔ\nDo gbeɖa Mawu asee\nXɔese, tsɔ wokeŋ gblẽ ɖ'esi me."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2041,
+    "number": "41",
+    "title": "ÐE NELƆ̃ XƆLA YAYRATƆ",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ðe nelɔ̃ Xɔla yayratɔ\nLe blema mɔwo dzia?\nÐe wò dzi keklẽm kple dzidzɔ,\nLe blema mɔ dzia?"
+      },
+      {
+        "number": 2,
+        "text": "Ðe netetem ɖe Yesu ŋu\nLe blema mɔ dzia?\nLe zɔzɔm le eƒe ŋkume\nLe blema mɔ dzia?"
+      },
+      {
+        "number": 3,
+        "text": "Ðe netsɔ ɖokuiwò nɛ keŋ\nLe blema mɔwo dzia?\nGbe nuwo keŋ kplɔ Yesu ɖo,\nLe blema mɔwo dzia?"
+      },
+      {
+        "number": 4,
+        "text": "Ewɔa dɔ na 'ƒe fiaɖuƒe\nLe blema mɔwo dzia?\nHe amewo kplɔm yina nɛ\nLe blema mɔwo dzia?\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Le blema mɔwo dzi\nLe blema mɔwo dzi\nEle míabia blema yayra\nLe blema mɔwo dzi."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2042,
+    "number": "42",
+    "title": "ŊUTIFAFA YƆ NYE DZI SI",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Ŋutifafa yɔ nye dzi si xexea mènam o\nŊuifafa si maɖe ɖa o\nN'agbe me xaxawo ƒo xlãm lilikpo 'ne\nMekpɔ ŋuifafa si anɔ 'nyi ɖaa."
+      },
+      {
+        "number": 2,
+        "text": "Xexeame katã le ha dzim le Fia la ŋu\nSi ŋuifafa va, nye dzime\nXaxawo keŋ te ɖa viviti zu ŋkeke\nYesu yayratɔ wò kɔkɔetɔ.\nKesinɔnu sia le nye ŋutila sia me\nSi me zɔzɔm eƒ'afɔnu\nAva kplɔm le ŋkeke nyuie kɔkɔea ɖe dzi\nAyi ɖe nye dzifofe la me.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Anɔ anyi tegbee\nYesu tɔnyee\nAnɔ anyi tegbee dzidzɔ vavã\nMagblẽ nye ɖeka ɖi o\nO, dɔmenyɔtɔ\nMagblẽm ɖi gbeɖe o\nYesu tɔnyee."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2043,
+    "number": "43",
+    "title": "GBEAƉEGBE XAXAWƆ NU AYI",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Gbeaɖegbe xaxawɔ nu ayi,\nGbeaɖe!\nMiaganya nuxaxawo o\nO, dzidzɔa ɖe le sikaƒuta la\nEsusɔ ʋee ko."
+      },
+      {
+        "number": 2,
+        "text": "Ʋee ko miakpɔ mía nɔviwo,\nUee koe!\nMíagado go fofoa fe me\nBe mianɔ eƒe afɔnu tegbee\nEsusɔ ʋee ko."
+      },
+      {
+        "number": 3,
+        "text": "Esusɔ ʋee ne ɣe fe keklẽ vɔ,\nMíaƒe mɔzɔzɔ dɔa wu nu\nO Fiakukua ɖe hena dziɖuɖu\nEsusɔ vee ko!"
+      },
+      {
+        "number": 4,
+        "text": "Esusɔ ʋee nyemenya ŋkekea\nNye Aƒetɔ agava nam o\nEye maɖu Fia kplii yi mavɔ me\nEsusɔ ʋee ko!\n-------------------------------------------"
+      }
+    ],
+    "chorus": null,
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": false,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
+  },
+  {
+    "id": 2044,
+    "number": "44",
+    "title": "MEKPƆ AMEWO TƆSISIA DZI",
+    "collection": "TAB",
+    "verses": [
+      {
+        "number": 1,
+        "text": "Mekpɔ amewo tɔsisia dzi\nWonye ame nyuiwo kpɔyem ɖa\nWovo tso veve xaxawɔ me\nWole mɔdzi le lalam 'fima"
+      },
+      {
+        "number": 2,
+        "text": "Dzilawo le dedie abu me\nNɔ ŋudzɔ na ʋu kple abala\nEsi me mía lɔlɔ̃tɔwo le\nHeyina de ʋudzefe wo gbɔ."
+      },
+      {
+        "number": 3,
+        "text": "Nɔviŋutsu, nyɔnu yina ɖa\nWole mɔ kpɔm na nɔvi buwo\nWo kple dɔlawo le dedie nyuie\nLɔlɔ̃tɔwo l'afisia lalam"
+      },
+      {
+        "number": 4,
+        "text": "Ðevi lɔlɔ̃wo le aƒe me\nMɔkpɔm n'amea ɖe si mia si wo\nEsi dza abe ahũ ene\nLe mɔ kpɔm, na wo dada veviẽ.\n-------------------------------------------"
+      }
+    ],
+    "chorus": {
+      "text": "Wole mɔ sia, E, mɔ sia dzi kpɔm\nLɔlɔ̃tɔ lalam, mɔ sia dzi kpɔm\nWo keklẽm abe ŋdi keklẽ ne\nLɔlɔ̃tɔwo le mɔ sia dzi kpɔm."
+    },
+    "author": "CFL",
+    "composer": "CFL",
+    "key": "",
+    "meter": "",
+    "scripture": [],
+    "themes": [
+      "Worship"
+    ],
+    "mood": "worship",
+    "hasChorus": true,
+    "audioFile": "",
+    "year": "",
+    "language": "Ewe",
+    "hasAudio": false
   }
 ]

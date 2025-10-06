@@ -11,6 +11,9 @@ import FavoritesScreen from '../screens/FavoritesScreen';
 import HymnDetailScreen from '../screens/HymnDetailScreen';
 import SearchScreen from '../screens/SearchScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import LISHymnsScreen from '../screens/LISHymnsScreen';
+import TABHymnsScreen from '../screens/TABHymnsScreen';
+import SpotifyAudioHymnsScreen from '../screens/SpotifyAudioHymnsScreen';
 
 // Import theme
 import { theme } from '../styles/theme';
@@ -44,9 +47,9 @@ const TabNavigator = () => {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
           borderTopWidth: 1,
-          paddingBottom: 15,
-          paddingTop: 5,
-          height: 70,
+          paddingBottom: 8,
+          paddingTop: 3,
+          height: 50,
         },
         tabBarLabelStyle: {
           fontSize: 12,
@@ -137,6 +140,63 @@ const AppNavigator = () => {
             title: `Hymn ${route.params?.hymn?.number || ''}`,
             headerBackTitle: 'Back',
           })}
+        />
+        <Stack.Screen 
+          name="LISHymns" 
+          component={LISHymnsScreen}
+          options={{
+            title: 'LIS Hymns',
+            headerBackTitle: 'Back',
+            headerStyle: {
+              backgroundColor: '#4CAF50',
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+            headerTintColor: '#FFFFFF',
+            headerTitleStyle: {
+              fontWeight: 'bold',
+              fontSize: 18,
+              color: '#FFFFFF',
+            },
+          }}
+        />
+        <Stack.Screen 
+          name="TABHymns" 
+          component={TABHymnsScreen}
+          options={{
+            title: 'TAB Hymns',
+            headerBackTitle: 'Back',
+            headerStyle: {
+              backgroundColor: '#2196F3',
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+            headerTintColor: '#FFFFFF',
+            headerTitleStyle: {
+              fontWeight: 'bold',
+              fontSize: 18,
+              color: '#FFFFFF',
+            },
+          }}
+        />
+        <Stack.Screen 
+          name="SpotifyAudioHymns" 
+          component={SpotifyAudioHymnsScreen}
+          options={{
+            title: 'Audio Hymns',
+            headerBackTitle: 'Back',
+            headerStyle: {
+              backgroundColor: '#FF6B6B',
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+            headerTintColor: '#FFFFFF',
+            headerTitleStyle: {
+              fontWeight: 'bold',
+              fontSize: 18,
+              color: '#FFFFFF',
+            },
+          }}
         />
       </Stack.Navigator>
     </NavigationContainer>

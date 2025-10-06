@@ -35,13 +35,19 @@ audio-files/
 
 ### 2. **Production Hosting Options**
 
-#### Option A: AWS S3 + CloudFront CDN
-**Cost**: ~$0.023/GB storage + $0.085/GB transfer
-**Setup**:
-1. Create S3 bucket
-2. Upload audio files
-3. Create CloudFront distribution
-4. Update `AudioManagementService.js` with CDN URL
+#### Option A: Cloudflare R2 + CDN (Recommended)
+**Cost**: ~$0.015/GB storage + FREE egress bandwidth
+**Benefits**: 
+- FREE data transfer (no egress costs!)
+- Global CDN included
+- Lower storage costs than AWS
+- Simple setup
+
+**Setup**: See `cloudflare-r2-setup.md` for detailed instructions
+1. Create Cloudflare R2 bucket
+2. Upload audio files using provided script
+3. Configure custom domain (optional)
+4. Update `AudioManagementService.js` with R2 URL
 
 #### Option B: Firebase Storage
 **Cost**: ~$0.026/GB storage + $0.12/GB transfer
@@ -55,6 +61,7 @@ audio-files/
 - **Cloudinary**: Image/video hosting with audio support
 - **Bunny CDN**: Cost-effective CDN
 - **DigitalOcean Spaces**: S3-compatible storage
+- **AWS S3 + CloudFront**: Traditional option (deprecated for this project)
 
 ## 🔧 Implementation Steps
 

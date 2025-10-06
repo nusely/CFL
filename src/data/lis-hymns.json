@@ -40,7 +40,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 2,
@@ -68,7 +68,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 5,
@@ -98,7 +98,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 7,
@@ -141,7 +141,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 8,
@@ -170,7 +170,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 10,
@@ -197,7 +197,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 11,
@@ -234,7 +234,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 12,
@@ -263,7 +263,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 13,
@@ -312,7 +312,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 14,
@@ -351,7 +351,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 15,
@@ -390,7 +390,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 16,
@@ -439,7 +439,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 17,
@@ -482,7 +482,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 18,
@@ -521,7 +521,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 19,
@@ -562,7 +562,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 20,
@@ -603,7 +603,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 24,
@@ -642,7 +642,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 25,
@@ -681,7 +681,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 26,
@@ -720,7 +720,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 27,
@@ -755,7 +755,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 29,
@@ -798,7 +798,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 30,
@@ -839,7 +839,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 31,
@@ -878,7 +878,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 32,
@@ -919,7 +919,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 33,
@@ -960,7 +960,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 35,
@@ -1003,7 +1003,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 37,
@@ -1035,7 +1035,7 @@
     ],
     "mood": "worship",
     "hasChorus": false,
-    "audioFile": "",
+    "audioFile": "LIS_037_Master_The_Tempest_Is_Raging.mp3",
     "year": "",
     "language": "English",
     "hasAudio": true
@@ -1075,7 +1075,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 39,
@@ -1118,7 +1118,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 41,
@@ -1159,7 +1159,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 42,
@@ -1200,7 +1200,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 43,
@@ -1239,7 +1239,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 44,
@@ -1280,7 +1280,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 46,
@@ -1321,7 +1321,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 47,
@@ -1362,7 +1362,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 49,
@@ -1403,7 +1403,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 50,
@@ -1444,7 +1444,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 51,
@@ -1485,7 +1485,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 52,
@@ -1526,7 +1526,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 53,
@@ -1565,7 +1565,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 54,
@@ -1606,7 +1606,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 55,
@@ -1643,7 +1643,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 57,
@@ -1678,7 +1678,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 58,
@@ -1719,7 +1719,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 59,
@@ -1756,7 +1756,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 60,
@@ -1793,7 +1793,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 61,
@@ -1830,7 +1830,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 62,
@@ -1871,7 +1871,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 63,
@@ -1904,7 +1904,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 64,
@@ -1941,7 +1941,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 65,
@@ -1980,7 +1980,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 66,
@@ -2017,7 +2017,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 67,
@@ -2058,7 +2058,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 68,
@@ -2093,7 +2093,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 69,
@@ -2130,7 +2130,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 70,
@@ -2167,7 +2167,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 71,
@@ -2204,7 +2204,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 72,
@@ -2245,7 +2245,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 74,
@@ -2286,7 +2286,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 75,
@@ -2335,7 +2335,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 76,
@@ -2372,7 +2372,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 77,
@@ -2409,7 +2409,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 78,
@@ -2446,7 +2446,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 79,
@@ -2483,7 +2483,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 80,
@@ -2520,7 +2520,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 81,
@@ -2561,7 +2561,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 83,
@@ -2598,7 +2598,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 84,
@@ -2629,7 +2629,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 85,
@@ -2678,7 +2678,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 86,
@@ -2717,7 +2717,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 87,
@@ -2756,7 +2756,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 88,
@@ -2803,7 +2803,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 90,
@@ -2844,7 +2844,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 91,
@@ -2887,7 +2887,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 92,
@@ -2924,7 +2924,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 93,
@@ -2967,7 +2967,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 94,
@@ -3004,7 +3004,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 95,
@@ -3043,7 +3043,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 96,
@@ -3082,7 +3082,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 98,
@@ -3121,7 +3121,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 99,
@@ -3162,7 +3162,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 100,
@@ -3197,7 +3197,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 101,
@@ -3238,7 +3238,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 102,
@@ -3275,7 +3275,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 103,
@@ -3312,7 +3312,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 104,
@@ -3353,7 +3353,7 @@
     "audioFile": "",
     "year": "1876",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 105,
@@ -3396,7 +3396,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 106,
@@ -3433,7 +3433,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 107,
@@ -3476,7 +3476,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 108,
@@ -3527,7 +3527,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 109,
@@ -3568,7 +3568,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 110,
@@ -3611,7 +3611,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 111,
@@ -3652,7 +3652,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 112,
@@ -3691,7 +3691,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 113,
@@ -3730,7 +3730,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 114,
@@ -3767,7 +3767,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 115,
@@ -3804,7 +3804,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 116,
@@ -3843,7 +3843,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 117,
@@ -3888,7 +3888,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 118,
@@ -3931,7 +3931,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 119,
@@ -3972,7 +3972,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 120,
@@ -4011,7 +4011,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 121,
@@ -4048,7 +4048,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 122,
@@ -4085,7 +4085,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 123,
@@ -4124,7 +4124,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 124,
@@ -4171,7 +4171,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 125,
@@ -4212,7 +4212,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 126,
@@ -4253,7 +4253,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 128,
@@ -4292,7 +4292,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 129,
@@ -4331,7 +4331,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 130,
@@ -4370,7 +4370,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 131,
@@ -4409,7 +4409,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 132,
@@ -4452,7 +4452,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 134,
@@ -4493,7 +4493,7 @@
     "audioFile": "",
     "year": "1882",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 135,
@@ -4532,7 +4532,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 136,
@@ -4569,7 +4569,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 140,
@@ -4602,7 +4602,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 141,
@@ -4624,14 +4624,16 @@
     "meter": "",
     "scripture": [],
     "themes": [
-      "Atonement, Forgiveness, Salvation"
+      "Atonement",
+      "Forgiveness", 
+      "Salvation"
     ],
     "mood": "worship",
     "hasChorus": true,
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 142,
@@ -4668,7 +4670,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 143,
@@ -4713,7 +4715,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 144,
@@ -4750,7 +4752,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 145,
@@ -4791,7 +4793,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 146,
@@ -4828,7 +4830,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 147,
@@ -4867,7 +4869,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 148,
@@ -4904,7 +4906,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 149,
@@ -4941,7 +4943,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 150,
@@ -4982,7 +4984,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 151,
@@ -5023,7 +5025,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 152,
@@ -5060,7 +5062,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 154,
@@ -5101,7 +5103,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 155,
@@ -5138,7 +5140,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 156,
@@ -5175,7 +5177,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 157,
@@ -5212,7 +5214,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 158,
@@ -5253,7 +5255,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 159,
@@ -5290,7 +5292,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 161,
@@ -5325,7 +5327,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 162,
@@ -5362,7 +5364,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 163,
@@ -5407,7 +5409,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 164,
@@ -5429,7 +5431,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 165,
@@ -5474,7 +5476,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 166,
@@ -5517,7 +5519,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 167,
@@ -5554,7 +5556,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 168,
@@ -5591,7 +5593,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 169,
@@ -5632,7 +5634,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 172,
@@ -5673,7 +5675,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 173,
@@ -5710,7 +5712,7 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   },
   {
     "id": 174,
@@ -5747,6 +5749,6 @@
     "audioFile": "",
     "year": "",
     "language": "English",
-    "hasAudio": true
+    "hasAudio": false
   }
 ]

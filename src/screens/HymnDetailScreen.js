@@ -9,6 +9,7 @@ import {
   Share,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useHymn } from '../context/SimpleHymnContext';
 import { useAudio } from '../context/EnhancedAudioContext';
@@ -49,6 +50,8 @@ const HymnDetailScreen = ({ navigation, route }) => {
         return '#FF6B6B'; // Coral red
       case 'forgiveness':
         return '#DDA0DD'; // Plum
+      case 'salvation':
+        return '#8E24AA'; // Deep purple
       case 'hope':
         return '#4ECDC4'; // Teal
       case 'faith':
@@ -263,8 +266,8 @@ const HymnDetailScreen = ({ navigation, route }) => {
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" />
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" translucent={false} />
       
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
@@ -374,7 +377,7 @@ const HymnDetailScreen = ({ navigation, route }) => {
         )}
       </View>
 
-    </View>
+    </SafeAreaView>
   );
 };
 

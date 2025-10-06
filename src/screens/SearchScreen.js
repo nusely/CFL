@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -29,6 +29,21 @@ const SearchScreen = ({ navigation }) => {
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState(SearchService.defaultFilters);
   const [searchStats, setSearchStats] = useState(null);
+  const [recentSearches, setRecentSearches] = useState([]);
+
+  // Memoize search results for performance
+  const memoizedSearchResults = useMemo(() => {
+    return searchResults;
+  }, [searchResults]);
+
+  // Load recent searches on component mount
+  useEffect(() => {
+    const loadRecentSearches = async () => {
+      const recent = await SearchService.getRecentSearches();
+      setRecentSearches(recent);
+    };
+    loadRecentSearches();
+  }, []);
 
   // Enhanced search functionality
   const performSearch = (query, currentFilters) => {
@@ -43,7 +58,12 @@ const SearchScreen = ({ navigation }) => {
       
       // Save search to recent searches
       if (query && query.trim()) {
-        SearchService.saveRecentSearch(query.trim());
+        SearchService.saveRecentSearch(query.trim(), hymns).then(() => {
+          // Reload recent searches after saving
+          SearchService.getRecentSearches().then(recent => {
+            setRecentSearches(recent);
+          });
+        });
       }
     } catch (error) {
       console.error('❌ Search failed:', error);
@@ -58,9 +78,23 @@ const SearchScreen = ({ navigation }) => {
     performSearch(searchQuery, newFilters);
   };
 
+  // Debounced search with useCallback for performance
+  const debouncedSearch = useCallback(
+    (() => {
+      let timeoutId;
+      return (query, currentFilters) => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          performSearch(query, currentFilters);
+        }, 300); // 300ms delay
+      };
+    })(),
+    []
+  );
+
   const handleSearchChange = (text) => {
     setSearchQuery(text);
-    performSearch(text, filters);
+    debouncedSearch(text, filters);
   };
 
   const clearSearch = () => {
@@ -89,6 +123,8 @@ const SearchScreen = ({ navigation }) => {
         return '#FF6B6B'; // Coral red
       case 'forgiveness':
         return '#DDA0DD'; // Plum
+      case 'salvation':
+        return '#8E24AA'; // Deep purple
       case 'hope':
         return '#4ECDC4'; // Teal
       case 'faith':
@@ -217,13 +253,29 @@ const SearchScreen = ({ navigation }) => {
       return (
         <View style={styles.emptyState}>
           <MaterialIcons name="history" size={64} color={theme.colors.textSecondary} />
-          <Text style={styles.emptyStateTitle}>Recent Searches</Text>
+          <Text style={styles.emptyStateTitle}>Search Hymns</Text>
           <Text style={styles.emptyStateSubtitle}>
             Start typing to search hymns by title, number, author, lyrics, or themes
           </Text>
-          <View style={styles.recentSearchesContainer}>
-            <Text style={styles.recentSearchesTitle}>Recent searches will appear here</Text>
-          </View>
+          
+          {recentSearches.length > 0 && (
+            <View style={styles.recentSearchesContainer}>
+              <Text style={styles.recentSearchesTitle}>Recent Searches</Text>
+              {recentSearches.map((search, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.recentSearchItem}
+                  onPress={() => {
+                    setSearchQuery(search);
+                    performSearch(search, filters);
+                  }}
+                >
+                  <MaterialIcons name="history" size={16} color={theme.colors.textSecondary} />
+                  <Text style={styles.recentSearchText}>{search}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </View>
       );
     }
@@ -303,29 +355,6 @@ const SearchScreen = ({ navigation }) => {
           </View>
         )}
 
-        {/* Theme Filter */}
-        <View style={styles.themeFilterContainer}>
-          <Text style={styles.themeFilterLabel}>Filter by Theme:</Text>
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={true} 
-            style={styles.themeScrollView}
-            contentContainerStyle={styles.themeScrollContent}
-          >
-            {['Trouble', 'Pain', 'Repentance', 'Healing', 'Atonement', 'Forgiveness', 'Hope', 'Faith', 'Guidance', 'Worship', 'Praise', 'Thanksgiving', 'Love', 'Protection', 'Deliverance', 'Victory', 'Joy'].map((themeName) => (
-              <TouchableOpacity
-                key={themeName}
-                style={styles.themeFilterButton}
-                onPress={() => {
-                  // TODO: Implement theme filtering
-                  Alert.alert('Theme Filter', `Filtering by ${themeName} theme`);
-                }}
-              >
-                <Text style={styles.themeFilterButtonText}>{themeName}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
       </View>
 
       {/* Search Results */}
@@ -502,39 +531,32 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
   },
-  themeFilterContainer: {
-    backgroundColor: theme.colors.surface,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+  recentSearchesContainer: {
+    marginTop: 20,
+    width: '100%',
   },
-  themeFilterLabel: {
-    fontSize: 14,
+  recentSearchesTitle: {
+    fontSize: 16,
     fontWeight: 'bold',
     color: theme.colors.text,
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  themeScrollView: {
+  recentSearchItem: {
     flexDirection: 'row',
-    paddingVertical: 4,
-  },
-  themeScrollContent: {
-    paddingHorizontal: 4,
-  },
-  themeFilterButton: {
+    alignItems: 'center',
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 12,
-    backgroundColor: '#FF6B6B', // Coral red
+    backgroundColor: theme.colors.surface,
+    borderRadius: 8,
+    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#FF6B6B',
+    borderColor: theme.colors.border,
   },
-  themeFilterButtonText: {
-    color: '#FFFFFF', // White text
-    fontSize: 13,
-    fontWeight: '500',
+  recentSearchText: {
+    fontSize: 16,
+    color: theme.colors.text,
+    marginLeft: 12,
+    flex: 1,
   },
 });
 
