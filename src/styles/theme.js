@@ -120,6 +120,16 @@ export const typography = {
   bodySmall: 14,      // Secondary text
   caption: 12,        // Captions and labels
   small: 10,          // Very small text
+
+  // Font sizes object for convenience
+  fontSizes: {
+    xs: 10,
+    sm: 12,
+    md: 16,
+    lg: 18,
+    xl: 20,
+    xxl: 24,
+  },
   
   // Font weights
   fontWeights: {

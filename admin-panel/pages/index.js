@@ -1,28 +1,112 @@
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
-import { Upload, Database, Users, Music, Home, Settings, BarChart3, FileText, Plus, Search, Bell } from 'lucide-react';
+import { Upload, Database, Users, Music, Home, Settings, BarChart3, FileText, Plus, Search, Bell, Edit, Trash2, Filter, Eye, UserCheck, CheckCircle, Heart, Activity, Globe, BookOpen, Volume2, LogOut } from 'lucide-react';
 import Head from 'next/head';
 import AddHymnModal from '../components/AddHymnModal';
+import BulkUploadModal from '../components/BulkUploadModal';
+import HymnEditor from '../components/HymnEditor';
 
 export default function AdminPanel() {
+  const router = useRouter();
   const [hymns, setHymns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [showAddHymnModal, setShowAddHymnModal] = useState(false);
+  const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+  const [showHymnEditor, setShowHymnEditor] = useState(false);
+  const [editingHymn, setEditingHymn] = useState(null);
   const [stats, setStats] = useState({
     totalHymns: 0,
     totalUsers: 0,
     totalFavorites: 0,
     collections: {}
   });
+  const [currentUser, setCurrentUser] = useState(null);
+
+  // Hymns page state
+  const [hymnsPage, setHymnsPage] = useState(1);
+  const [hymnsPerPage] = useState(50);
+  const [hymnsSearch, setHymnsSearch] = useState('');
+  const [hymnsFilter, setHymnsFilter] = useState('all');
+  const [hymnsSort, setHymnsSort] = useState('number');
+  const [filteredHymns, setFilteredHymns] = useState([]);
+  const [activeCollection, setActiveCollection] = useState('LIS');
+
+  // Users page state
+  const [moderators, setModerators] = useState([]);
+  const [showAddModeratorModal, setShowAddModeratorModal] = useState(false);
+  const [newModeratorEmail, setNewModeratorEmail] = useState('');
+  const [newModeratorPassword, setNewModeratorPassword] = useState('');
+  const [newModeratorName, setNewModeratorName] = useState('');
+
+  // Check authentication
+  useEffect(() => {
+    const session = localStorage.getItem('cfl_admin_session');
+    if (!session) {
+      router.push('/login');
+    } else {
+      setCurrentUser(JSON.parse(session));
+    }
+  }, [router]);
 
   useEffect(() => {
     loadData();
   }, []);
 
+  // Filter and sort hymns
+  useEffect(() => {
+    let filtered = [...hymns];
+
+    // Collection tab filter
+    if (activeCollection) {
+      if (activeCollection === 'OTHER') {
+        filtered = filtered.filter(hymn => hymn.collection?.toUpperCase() === 'OTHER' || hymn.collection?.toUpperCase() === 'OTHERS');
+      } else {
+        filtered = filtered.filter(hymn => hymn.collection === activeCollection);
+      }
+    }
+
+    // Search filter
+    if (hymnsSearch) {
+      const searchTerm = hymnsSearch.toLowerCase();
+      filtered = filtered.filter(hymn => 
+        hymn.title?.toLowerCase().includes(searchTerm) ||
+        hymn.number?.toString().includes(searchTerm) ||
+        hymn.composer?.toLowerCase().includes(searchTerm) ||
+        hymn.author?.toLowerCase().includes(searchTerm) ||
+        hymn.themes?.some(theme => theme.toLowerCase().includes(searchTerm))
+      );
+    }
+
+    // Additional collection filter (for dropdown)
+    if (hymnsFilter !== 'all') {
+      filtered = filtered.filter(hymn => hymn.collection === hymnsFilter);
+    }
+
+    // Sort
+    filtered.sort((a, b) => {
+      switch (hymnsSort) {
+        case 'title':
+          return (a.title || '').localeCompare(b.title || '');
+        case 'composer':
+          return (a.composer || '').localeCompare(b.composer || '');
+        case 'collection':
+          return (a.collection || '').localeCompare(b.collection || '');
+        case 'number':
+        default:
+          return parseInt(a.number || 0) - parseInt(b.number || 0);
+      }
+    });
+
+    setFilteredHymns(filtered);
+    setHymnsPage(1); // Reset to first page when filters change
+  }, [hymns, hymnsSearch, hymnsFilter, hymnsSort, activeCollection]);
+
   const loadData = async () => {
     try {
       setLoading(true);
+      console.log('Starting to load data...');
       
       // Load hymns
       const { data: hymnsData, error: hymnsError } = await supabase
@@ -31,7 +115,11 @@ export default function AdminPanel() {
         .order('collection', { ascending: true })
         .order('number', { ascending: true });
 
-      if (hymnsError) throw hymnsError;
+      console.log('Hymns data loaded:', hymnsData?.length || 0, 'hymns');
+      if (hymnsError) {
+        console.error('Hymns error:', hymnsError);
+        throw hymnsError;
+      }
 
       // Load stats
       const { count: usersCount } = await supabase
@@ -42,13 +130,10 @@ export default function AdminPanel() {
         .from('user_favorites')
         .select('*', { count: 'exact', head: true });
 
-      // Calculate collection stats
+      // Calculate collections
       const collections = {};
       hymnsData?.forEach(hymn => {
-        if (!collections[hymn.collection]) {
-          collections[hymn.collection] = 0;
-        }
-        collections[hymn.collection]++;
+        collections[hymn.collection] = (collections[hymn.collection] || 0) + 1;
       });
 
       setHymns(hymnsData || []);
@@ -60,6 +145,14 @@ export default function AdminPanel() {
       });
     } catch (error) {
       console.error('Error loading data:', error);
+      // Set some default data so the page can still render
+      setHymns([]);
+      setStats({
+        totalHymns: 0,
+        totalUsers: 0,
+        totalFavorites: 0,
+        collections: {}
+      });
     } finally {
       setLoading(false);
     }
@@ -69,60 +162,1441 @@ export default function AdminPanel() {
     try {
       const { data, error } = await supabase
         .from('hymns')
-        .insert([hymnData]);
+        .insert([hymnData])
+        .select();
 
       if (error) throw error;
       
-      alert('✅ Hymn added successfully!');
-      await loadData(); // Refresh data
+      setHymns(prev => [...prev, data[0]]);
+      setShowAddHymnModal(false);
+      return { success: true };
     } catch (error) {
       console.error('Error saving hymn:', error);
-      alert('❌ Error saving hymn: ' + error.message);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const updateHymn = async (hymnData) => {
+    try {
+      const { data, error } = await supabase
+        .from('hymns')
+        .update(hymnData)
+        .eq('id', editingHymn.id)
+        .select();
+
+      if (error) throw error;
+      
+      setHymns(prev => prev.map(h => h.id === editingHymn.id ? data[0] : h));
+      setShowHymnEditor(false);
+      setEditingHymn(null);
+      return { success: true };
+    } catch (error) {
+      console.error('Error updating hymn:', error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const deleteHymn = async (hymnId) => {
+    try {
+      const { error } = await supabase
+        .from('hymns')
+        .delete()
+        .eq('id', hymnId);
+
+      if (error) throw error;
+      
+      setHymns(prev => prev.filter(h => h.id !== hymnId));
+      return { success: true };
+    } catch (error) {
+      console.error('Error deleting hymn:', error);
+      return { success: false, error: error.message };
     }
   };
 
   const uploadHymns = async (hymnsData) => {
     try {
-      // Transform hymns data for Supabase
-      const transformedHymns = hymnsData.map(hymn => ({
-        title: hymn.title,
-        number: hymn.number,
-        collection: hymn.collection || 'LIS',
-        language: hymn.language || 'English',
-        composer: hymn.composer || null,
-        year: hymn.year || null,
-        themes: hymn.themes || [],
-        meter: hymn.meter || null,
-        key_signature: hymn.key || null,
-        has_audio: hymn.hasAudio || false,
-        audio_url: hymn.audioFile ? `https://audio.cflhymns.batistasimons.com/${hymn.audioFile}` : null,
-        audio_file_name: hymn.audioFile || null,
-        lyrics: hymn.lyrics || {},
-        verses: hymn.verses || [],
-        chorus: hymn.chorus || null,
-      }));
-
       const { data, error } = await supabase
         .from('hymns')
-        .insert(transformedHymns);
+        .insert(hymnsData)
+        .select();
 
       if (error) throw error;
       
-      alert('✅ Hymns uploaded successfully!');
-      await loadData(); // Refresh data
+      setHymns(prev => [...prev, ...data]);
+      setShowBulkUploadModal(false);
+      return { success: true };
     } catch (error) {
       console.error('Error uploading hymns:', error);
-      alert('❌ Error uploading hymns: ' + error.message);
+      return { success: false, error: error.message };
     }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('cfl_admin_session');
+    router.push('/login');
+  };
+
+  const handleAddModerator = () => {
+    if (!newModeratorEmail || !newModeratorPassword || !newModeratorName) {
+      alert('Please fill in all fields');
+      return;
+    }
+
+    const newModerator = {
+      id: Date.now(),
+      name: newModeratorName,
+      email: newModeratorEmail,
+      password: newModeratorPassword,
+      role: 'moderator',
+      createdAt: new Date().toISOString(),
+      status: 'active'
+    };
+
+    setModerators([...moderators, newModerator]);
+    setShowAddModeratorModal(false);
+    setNewModeratorEmail('');
+    setNewModeratorPassword('');
+    setNewModeratorName('');
+    alert('Moderator added successfully!');
   };
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home },
     { id: 'hymns', label: 'Hymns', icon: Music },
+    { id: 'audio', label: 'Audios', icon: Volume2 },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'admin', label: 'Admin User', icon: Settings },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
+
+  const renderPageContent = () => {
+    switch (activeMenu) {
+      case 'hymns':
+        return renderHymnsPage();
+      case 'audio':
+        return renderAudioPage();
+      case 'users':
+        return renderUsersPage();
+      case 'analytics':
+        return renderAnalyticsPage();
+      case 'admin':
+        return renderAdminPage();
+      case 'settings':
+        return renderSettingsPage();
+      default:
+        return renderDashboardContent();
+    }
+  };
+
+  const renderDashboardContent = () => (
+    <div className="p-8">
+      {/* Welcome Section */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to CFL Hymnal Admin</h1>
+        <p className="text-gray-600">Manage your hymn collection, users, and analytics from this dashboard.</p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Hymns</p>
+              <p className="text-3xl font-bold text-gray-900">{stats.totalHymns}</p>
+              <p className="text-sm text-green-600 mt-1">+12% from last month</p>
+            </div>
+            <div className="p-3 bg-coral-50 rounded-full">
+              <Database className="h-8 w-8 text-coral-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Users</p>
+              <p className="text-3xl font-bold text-gray-900">{stats.totalUsers}</p>
+              <p className="text-sm text-green-600 mt-1">+5% from last month</p>
+            </div>
+            <div className="p-3 bg-green-50 rounded-full">
+              <Users className="h-8 w-8 text-green-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Favorites</p>
+              <p className="text-3xl font-bold text-gray-900">{stats.totalFavorites}</p>
+              <p className="text-sm text-green-600 mt-1">+8% from last month</p>
+            </div>
+            <div className="p-3 bg-red-50 rounded-full">
+              <Heart className="h-8 w-8 text-red-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Collections</p>
+              <p className="text-3xl font-bold text-gray-900">{Object.keys(stats.collections).length}</p>
+              <p className="text-sm text-gray-500 mt-1">Active collections</p>
+            </div>
+            <div className="p-3 bg-purple-50 rounded-full">
+              <Music className="h-8 w-8 text-purple-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="bg-white rounded-lg shadow mb-8">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900">Quick Actions</h3>
+          <p className="text-sm text-gray-500">Common tasks to manage your hymn collection</p>
+        </div>
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <button
+              onClick={() => setShowAddHymnModal(true)}
+              className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-coral-300 transition-all text-left group"
+            >
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-coral-100 rounded-lg group-hover:bg-coral-200 transition-colors">
+                  <BookOpen className="h-6 w-6 text-coral-600" />
+                </div>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-1">Add Single Hymn</h4>
+              <p className="text-sm text-gray-600">Add a new hymn manually with all details</p>
+            </button>
+            
+            <button
+              onClick={() => setShowBulkUploadModal(true)}
+              className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-green-300 transition-all text-left group"
+            >
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-green-100 rounded-lg group-hover:bg-green-200 transition-colors">
+                  <BookOpen className="h-6 w-6 text-green-600" />
+                </div>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-1">Bulk Upload</h4>
+              <p className="text-sm text-gray-600">Upload multiple hymns via JSON format</p>
+            </button>
+            
+            <button className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-purple-300 transition-all text-left group">
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-purple-100 rounded-lg group-hover:bg-purple-200 transition-colors">
+                  <Volume2 className="h-6 w-6 text-purple-600" />
+                </div>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-1">Audio Management</h4>
+              <p className="text-sm text-gray-600">Manage audio files and uploads</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Audio Management Overview */}
+      <div className="bg-white rounded-lg shadow mb-8">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900">Audio Management</h3>
+          <p className="text-sm text-gray-500">Manage audio files and track audio coverage</p>
+        </div>
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="text-center">
+              <div className="p-3 bg-blue-50 rounded-full w-16 h-16 mx-auto mb-3 flex items-center justify-center">
+                <Volume2 className="h-8 w-8 text-blue-600" />
+              </div>
+              <h4 className="font-semibold text-gray-900">{hymns.filter(h => h.hasAudio).length}</h4>
+              <p className="text-sm text-gray-500">Hymns with Audio</p>
+            </div>
+            <div className="text-center">
+              <div className="p-3 bg-red-50 rounded-full w-16 h-16 mx-auto mb-3 flex items-center justify-center">
+                <Music className="h-8 w-8 text-red-600" />
+              </div>
+              <h4 className="font-semibold text-gray-900">{hymns.filter(h => !h.hasAudio).length}</h4>
+              <p className="text-sm text-gray-500">Missing Audio</p>
+            </div>
+            <div className="text-center">
+              <div className="p-3 bg-green-50 rounded-full w-16 h-16 mx-auto mb-3 flex items-center justify-center">
+                <BarChart3 className="h-8 w-8 text-green-600" />
+              </div>
+              <h4 className="font-semibold text-gray-900">
+                {((hymns.filter(h => h.hasAudio).length / stats.totalHymns) * 100).toFixed(1)}%
+              </h4>
+              <p className="text-sm text-gray-500">Audio Coverage</p>
+            </div>
+            <div className="text-center">
+              <div className="p-3 bg-purple-50 rounded-full w-16 h-16 mx-auto mb-3 flex items-center justify-center">
+                <Database className="h-8 w-8 text-purple-600" />
+              </div>
+              <h4 className="font-semibold text-gray-900">2.3 GB</h4>
+              <p className="text-sm text-gray-500">Total Storage</p>
+            </div>
+          </div>
+          
+          <div className="flex space-x-4">
+            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <Upload className="h-4 w-4 inline mr-2" />
+              Upload Audio
+            </button>
+            <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+              <Volume2 className="h-4 w-4 inline mr-2" />
+              Bulk Audio Upload
+            </button>
+            <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+              <BarChart3 className="h-4 w-4 inline mr-2" />
+              Audio Analytics
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Collections Overview */}
+      <div className="bg-white rounded-lg shadow">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900">Collections Overview</h3>
+          <p className="text-sm text-gray-500">Distribution of hymns across collections</p>
+        </div>
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {Object.entries(stats.collections).map(([collection, count]) => (
+              <div key={collection} className="p-4 border border-gray-200 rounded-lg">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-medium text-gray-900">{collection}</h4>
+                  <span className="text-2xl font-bold text-coral-600">{count}</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-coral-600 h-2 rounded-full" 
+                    style={{ width: `${(count / stats.totalHymns) * 100}%` }}
+                  ></div>
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  {((count / stats.totalHymns) * 100).toFixed(1)}% of total hymns
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderHymnsPage = () => {
+    const totalPages = Math.ceil(filteredHymns.length / hymnsPerPage);
+    const startIndex = (hymnsPage - 1) * hymnsPerPage;
+    const endIndex = startIndex + hymnsPerPage;
+    const currentHymns = filteredHymns.slice(startIndex, endIndex);
+
+    const collections = [
+      { id: 'LIS', label: 'LIS', count: hymns.filter(h => h.collection === 'LIS').length },
+      { id: 'TAB', label: 'TAB', count: hymns.filter(h => h.collection === 'TAB').length },
+      { id: 'HYMN B', label: 'HYMN B', count: hymns.filter(h => h.collection === 'HYMN B').length },
+      { id: 'OTHER', label: 'OTHERS', count: hymns.filter(h => h.collection?.toUpperCase() === 'OTHER' || h.collection?.toUpperCase() === 'OTHERS').length },
+    ];
+
+    return (
+      <div className="p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Hymns Management</h1>
+              <p className="text-gray-600 mt-1">
+                Manage your hymn collection with advanced tools
+              </p>
+            </div>
+            <div className="flex space-x-3">
+              <button
+                onClick={() => setShowAddHymnModal(true)}
+                className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors flex items-center"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Hymn
+              </button>
+              <button
+                onClick={() => setShowBulkUploadModal(true)}
+                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Bulk Upload
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Collection Tabs */}
+        <div className="mb-6">
+          <div className="border-b border-gray-200">
+            <nav className="-mb-px flex space-x-8">
+              {collections.map((collection) => (
+                <button
+                  key={collection.id}
+                  onClick={() => setActiveCollection(collection.id)}
+                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                    activeCollection === collection.id
+                      ? 'border-coral-500 text-coral-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  {collection.label}
+                  <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
+                    activeCollection === collection.id
+                      ? 'bg-coral-100 text-coral-600'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    {collection.count}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="bg-white rounded-lg shadow mb-6">
+          <div className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              {/* Search */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Search Hymns
+                </label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search by title, number, composer, author, or themes..."
+                    value={hymnsSearch}
+                    onChange={(e) => setHymnsSearch(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              {/* Collection Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Collection
+                </label>
+                <select
+                  value={hymnsFilter}
+                  onChange={(e) => setHymnsFilter(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">All Collections</option>
+                  <option value="LIS">LIS</option>
+                  <option value="TAB">TAB</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              {/* Sort */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Sort By
+                </label>
+                <select
+                  value={hymnsSort}
+                  onChange={(e) => setHymnsSort(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="number">Number</option>
+                  <option value="title">Title</option>
+                  <option value="composer">Composer</option>
+                  <option value="collection">Collection</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center">
+              <Music className="h-8 w-8 text-blue-600" />
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-500">Total Hymns</p>
+                <p className="text-2xl font-semibold text-gray-900">{hymns.length}</p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center">
+              <FileText className="h-8 w-8 text-green-600" />
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-500">With Audio</p>
+                <p className="text-2xl font-semibold text-gray-900">
+                  {hymns.filter(h => h.hasAudio).length}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center">
+              <Filter className="h-8 w-8 text-purple-600" />
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-500">Filtered Results</p>
+                <p className="text-2xl font-semibold text-gray-900">{filteredHymns.length}</p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center">
+              <Eye className="h-8 w-8 text-orange-600" />
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-500">Current Page</p>
+                <p className="text-2xl font-semibold text-gray-900">{hymnsPage} of {totalPages}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Hymns Table */}
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-medium text-gray-900">Hymns List</h3>
+              <div className="text-sm text-gray-500">
+                Showing {startIndex + 1}-{Math.min(endIndex, filteredHymns.length)} of {filteredHymns.length} hymns
+              </div>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Number
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Title
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Collection
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Composer
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Audio
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Themes
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {currentHymns.map((hymn) => (
+                  <tr key={hymn.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm font-medium text-blue-600">
+                        #{hymn.number}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-gray-900">
+                        {hymn.title}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
+                        {hymn.collection}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {hymn.composer || '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        hymn.hasAudio 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {hymn.hasAudio ? '✓ Yes' : '✗ No'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-wrap gap-1">
+                        {hymn.themes?.slice(0, 2).map((theme, idx) => (
+                          <span key={idx} className="inline-flex px-2 py-1 text-xs font-medium rounded-md bg-blue-100 text-blue-800">
+                            {theme}
+                          </span>
+                        ))}
+                        {hymn.themes?.length > 2 && (
+                          <span className="inline-flex px-2 py-1 text-xs font-medium rounded-md bg-gray-100 text-gray-600">
+                            +{hymn.themes.length - 2}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingHymn(hymn);
+                            setShowHymnEditor(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-900"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm('Are you sure you want to delete this hymn?')) {
+                              deleteHymn(hymn.id);
+                            }
+                          }}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+              <div className="flex-1 flex justify-between sm:hidden">
+                <button
+                  onClick={() => setHymnsPage(Math.max(1, hymnsPage - 1))}
+                  disabled={hymnsPage === 1}
+                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+                <button
+                  onClick={() => setHymnsPage(Math.min(totalPages, hymnsPage + 1))}
+                  disabled={hymnsPage === totalPages}
+                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+              <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm text-gray-700">
+                    Showing <span className="font-medium">{startIndex + 1}</span> to{' '}
+                    <span className="font-medium">{Math.min(endIndex, filteredHymns.length)}</span> of{' '}
+                    <span className="font-medium">{filteredHymns.length}</span> results
+                  </p>
+                </div>
+                <div>
+                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    <button
+                      onClick={() => setHymnsPage(Math.max(1, hymnsPage - 1))}
+                      disabled={hymnsPage === 1}
+                      className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Previous
+                    </button>
+                    
+                    {/* Page numbers */}
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      const pageNum = Math.max(1, Math.min(totalPages - 4, hymnsPage - 2)) + i;
+                      return (
+                        <button
+                          key={pageNum}
+                          onClick={() => setHymnsPage(pageNum)}
+                          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                            pageNum === hymnsPage
+                              ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                              : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+                    
+                    <button
+                      onClick={() => setHymnsPage(Math.min(totalPages, hymnsPage + 1))}
+                      disabled={hymnsPage === totalPages}
+                      className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Next
+                    </button>
+                  </nav>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderUsersPage = () => (
+      <div className="p-8">
+        <div className="mb-8">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Users Management</h1>
+              <p className="text-gray-600 mt-1">Manage moderator accounts and monitor activity</p>
+            </div>
+            <button
+              onClick={() => setShowAddModeratorModal(true)}
+              className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors flex items-center"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Moderator
+            </button>
+          </div>
+        </div>
+        
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Admin</p>
+                <p className="text-2xl font-semibold text-gray-900">1</p>
+              </div>
+              <div className="p-3 bg-coral-50 rounded-full">
+                <Settings className="h-8 w-8 text-coral-600" />
+              </div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Moderators</p>
+                <p className="text-2xl font-semibold text-gray-900">{moderators.length}</p>
+              </div>
+              <div className="p-3 bg-green-50 rounded-full">
+                <UserCheck className="h-8 w-8 text-green-600" />
+              </div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">App Users</p>
+                <p className="text-2xl font-semibold text-gray-900">{stats.totalUsers}</p>
+              </div>
+              <div className="p-3 bg-blue-50 rounded-full">
+                <Users className="h-8 w-8 text-blue-600" />
+              </div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">With Favorites</p>
+                <p className="text-2xl font-semibold text-gray-900">{stats.totalFavorites}</p>
+              </div>
+              <div className="p-3 bg-red-50 rounded-full">
+                <Heart className="h-8 w-8 text-red-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Admin Section */}
+        <div className="bg-white rounded-lg shadow mb-8">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <h3 className="text-lg font-medium text-gray-900">Administrator</h3>
+          </div>
+          <div className="p-6">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-coral-500 to-pink-600 rounded-full flex items-center justify-center">
+                <span className="text-white text-lg font-bold">A</span>
+              </div>
+              <div className="flex-1">
+                <h4 className="font-semibold text-gray-900">Admin User</h4>
+                <p className="text-sm text-gray-500">admin@cflhymnal.com</p>
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-coral-100 text-coral-800 mt-1">
+                  Super Administrator
+                </span>
+              </div>
+              <span className="text-sm text-green-600 font-medium">Active</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Moderators Section */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <h3 className="text-lg font-medium text-gray-900">Moderators ({moderators.length})</h3>
+          </div>
+          {moderators.length === 0 ? (
+            <div className="p-8 text-center">
+              <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500">No moderators added yet</p>
+              <button
+                onClick={() => setShowAddModeratorModal(true)}
+                className="mt-4 px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors"
+              >
+                Add First Moderator
+              </button>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-200">
+              {moderators.map((moderator) => (
+                <div key={moderator.id} className="p-6 hover:bg-gray-50">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                        <span className="text-white text-lg font-bold">
+                          {moderator.name.charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-gray-900">{moderator.name}</h4>
+                        <p className="text-sm text-gray-500">{moderator.email}</p>
+                        <div className="flex items-center mt-1 space-x-2">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                            Moderator
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            Added {new Date(moderator.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-green-600 font-medium">Active</span>
+                      <button className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button 
+                        onClick={() => {
+                          if (confirm(`Remove ${moderator.name} as moderator?`)) {
+                            setModerators(moderators.filter(m => m.id !== moderator.id));
+                          }
+                        }}
+                        className="p-2 text-red-400 hover:text-red-600 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Add Moderator Modal */}
+        {showAddModeratorModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-8 max-w-md w-full">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Add Moderator</h2>
+              <p className="text-sm text-gray-600 mb-6">
+                Create a new moderator account. No email verification required.
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newModeratorName}
+                    onChange={(e) => setNewModeratorName(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                    placeholder="John Doe"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={newModeratorEmail}
+                    onChange={(e) => setNewModeratorEmail(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                    placeholder="moderator@cflhymnal.com"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Default Password
+                  </label>
+                  <input
+                    type="text"
+                    value={newModeratorPassword}
+                    onChange={(e) => setNewModeratorPassword(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                    placeholder="Set a default password"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Moderator can change this password after first login
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex space-x-3 mt-6">
+                <button
+                  onClick={handleAddModerator}
+                  className="flex-1 px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors"
+                >
+                  Add Moderator
+                </button>
+                <button
+                  onClick={() => {
+                    setShowAddModeratorModal(false);
+                    setNewModeratorEmail('');
+                    setNewModeratorPassword('');
+                    setNewModeratorName('');
+                  }}
+                  className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+  );
+
+  const renderAnalyticsPage = () => {
+    // Calculate analytics data
+    const collectionData = Object.entries(stats.collections).map(([name, count]) => ({
+      name,
+      count,
+      percentage: ((count / stats.totalHymns) * 100).toFixed(1)
+    }));
+
+    const audioData = [
+      { name: 'With Audio', value: hymns.filter(h => h.hasAudio).length, color: '#22c55e' },
+      { name: 'Without Audio', value: hymns.filter(h => !h.hasAudio).length, color: '#ef4444' }
+    ];
+
+    const themeData = {};
+    hymns.forEach(hymn => {
+      hymn.themes?.forEach(theme => {
+        themeData[theme] = (themeData[theme] || 0) + 1;
+      });
+    });
+
+    const topThemes = Object.entries(themeData)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([name, count]) => ({ name, count }));
+
+    return (
+      <div className="p-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Analytics Dashboard</h1>
+          <p className="text-gray-600 mt-1">Comprehensive insights and metrics for your hymn collection</p>
+        </div>
+        
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Total Hymns</p>
+                <p className="text-3xl font-bold text-gray-900">{stats.totalHymns}</p>
+                <p className="text-sm text-green-600 mt-1">100% of collection</p>
+              </div>
+              <div className="p-3 bg-coral-50 rounded-full">
+                <Music className="h-8 w-8 text-coral-600" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">With Audio</p>
+                <p className="text-3xl font-bold text-gray-900">{audioData[0].value}</p>
+                <p className="text-sm text-green-600 mt-1">
+                  {((audioData[0].value / stats.totalHymns) * 100).toFixed(1)}% coverage
+                </p>
+              </div>
+              <div className="p-3 bg-green-50 rounded-full">
+                <Volume2 className="h-8 w-8 text-green-600" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Collections</p>
+                <p className="text-3xl font-bold text-gray-900">{Object.keys(stats.collections).length}</p>
+                <p className="text-sm text-gray-500 mt-1">Active collections</p>
+              </div>
+              <div className="p-3 bg-purple-50 rounded-full">
+                <Database className="h-8 w-8 text-purple-600" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Total Users</p>
+                <p className="text-3xl font-bold text-gray-900">{stats.totalUsers}</p>
+                <p className="text-sm text-green-600 mt-1">Active users</p>
+              </div>
+              <div className="p-3 bg-blue-50 rounded-full">
+                <Users className="h-8 w-8 text-blue-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Collection Distribution */}
+          <div className="bg-white rounded-lg shadow">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-medium text-gray-900">Collection Distribution</h3>
+              <p className="text-sm text-gray-500">Hymns by collection</p>
+            </div>
+            <div className="p-6">
+              {collectionData.map((item, index) => (
+                <div key={index} className="mb-4">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm font-medium text-gray-700">{item.name}</span>
+                    <div className="flex items-center">
+                      <span className="text-sm font-semibold text-coral-600 mr-2">{item.count}</span>
+                      <span className="text-xs text-gray-500">({item.percentage}%)</span>
+                    </div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-3">
+                    <div
+                      className="bg-coral-600 h-3 rounded-full transition-all"
+                      style={{ width: `${item.percentage}%` }}
+                    ></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Audio Coverage */}
+          <div className="bg-white rounded-lg shadow">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-medium text-gray-900">Audio Coverage</h3>
+              <p className="text-sm text-gray-500">Hymns with/without audio</p>
+            </div>
+            <div className="p-6">
+              <div className="space-y-4">
+                {audioData.map((item, index) => (
+                  <div key={index}>
+                    <div className="flex justify-between items-center mb-2">
+                      <div className="flex items-center">
+                        <div
+                          className="w-4 h-4 rounded-full mr-2"
+                          style={{ backgroundColor: item.color }}
+                        ></div>
+                        <span className="text-sm font-medium text-gray-700">{item.name}</span>
+                      </div>
+                      <div className="flex items-center">
+                        <span className="text-sm font-semibold mr-2" style={{ color: item.color }}>
+                          {item.value}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          ({((item.value / stats.totalHymns) * 100).toFixed(1)}%)
+                        </span>
+                      </div>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-3">
+                      <div
+                        className="h-3 rounded-full transition-all"
+                        style={{
+                          width: `${(item.value / stats.totalHymns) * 100}%`,
+                          backgroundColor: item.color
+                        }}
+                      ></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Top Themes */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <h3 className="text-lg font-medium text-gray-900">Top 10 Themes</h3>
+            <p className="text-sm text-gray-500">Most popular hymn themes</p>
+          </div>
+          <div className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {topThemes.map((theme, index) => (
+                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="w-8 h-8 bg-coral-100 rounded-full flex items-center justify-center mr-3">
+                      <span className="text-xs font-bold text-coral-600">#{index + 1}</span>
+                    </div>
+                    <span className="font-medium text-gray-900">{theme.name}</span>
+                  </div>
+                  <span className="text-lg font-bold text-coral-600">{theme.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderAudioPage = () => (
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Audio Management</h1>
+        <p className="text-gray-600 mt-1">Manage audio files and track audio coverage</p>
+      </div>
+      
+      {/* Audio Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Hymns with Audio</p>
+              <p className="text-3xl font-bold text-gray-900">{hymns.filter(h => h.hasAudio).length}</p>
+              <p className="text-sm text-green-600 mt-1">+12% from last month</p>
+            </div>
+            <div className="p-3 bg-coral-50 rounded-full">
+              <Volume2 className="h-8 w-8 text-coral-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Missing Audio</p>
+              <p className="text-3xl font-bold text-gray-900">{hymns.filter(h => !h.hasAudio).length}</p>
+              <p className="text-sm text-red-600 mt-1">Needs attention</p>
+            </div>
+            <div className="p-3 bg-red-50 rounded-full">
+              <Music className="h-8 w-8 text-red-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Audio Coverage</p>
+              <p className="text-3xl font-bold text-gray-900">
+                {((hymns.filter(h => h.hasAudio).length / stats.totalHymns) * 100).toFixed(1)}%
+              </p>
+              <p className="text-sm text-green-600 mt-1">Good progress</p>
+            </div>
+            <div className="p-3 bg-green-50 rounded-full">
+              <BarChart3 className="h-8 w-8 text-green-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Storage</p>
+              <p className="text-3xl font-bold text-gray-900">2.3 GB</p>
+              <p className="text-sm text-gray-500 mt-1">Cloudflare R2</p>
+            </div>
+            <div className="p-3 bg-purple-50 rounded-full">
+              <Database className="h-8 w-8 text-purple-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Audio Actions */}
+      <div className="bg-white rounded-lg shadow mb-8">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900">Audio Actions</h3>
+          <p className="text-sm text-gray-500">Upload and manage audio files</p>
+        </div>
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <button className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-coral-300 transition-all text-left group">
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-coral-100 rounded-lg group-hover:bg-coral-200 transition-colors">
+                  <Upload className="h-6 w-6 text-coral-600" />
+                </div>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-1">Upload Single Audio</h4>
+              <p className="text-sm text-gray-600">Upload audio file for a specific hymn</p>
+            </button>
+            
+            <button className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-green-300 transition-all text-left group">
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-green-100 rounded-lg group-hover:bg-green-200 transition-colors">
+                  <Volume2 className="h-6 w-6 text-green-600" />
+                </div>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-1">Bulk Audio Upload</h4>
+              <p className="text-sm text-gray-600">Upload multiple audio files at once</p>
+            </button>
+            
+            <button className="p-6 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-purple-300 transition-all text-left group">
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-purple-100 rounded-lg group-hover:bg-purple-200 transition-colors">
+                  <BarChart3 className="h-6 w-6 text-purple-600" />
+                </div>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-1">Audio Analytics</h4>
+              <p className="text-sm text-gray-600">View detailed audio statistics</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Audio Uploads */}
+      <div className="bg-white rounded-lg shadow">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900">Recent Audio Uploads</h3>
+        </div>
+        <div className="p-8 text-center">
+          <Volume2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-500">No recent audio uploads</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAdminPage = () => (
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Admin User</h1>
+        <p className="text-gray-600 mt-1">Manage your admin profile and account settings</p>
+      </div>
+      
+      <div className="space-y-8">
+        {/* Admin Profile */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Settings className="h-5 w-5 text-coral-600 mr-2" />
+              <h2 className="text-lg font-medium text-gray-900">Admin Profile</h2>
+            </div>
+          </div>
+          <div className="p-6">
+            <div className="flex items-center space-x-6">
+              <div className="w-20 h-20 bg-gradient-to-br from-coral-500 to-pink-600 rounded-full flex items-center justify-center">
+                <span className="text-white text-2xl font-bold">A</span>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-semibold text-gray-900">Admin User</h3>
+                <p className="text-gray-500 text-lg">admin@cflhymnal.com</p>
+                <p className="text-sm text-gray-400 mt-1">Super Administrator</p>
+                <div className="flex items-center mt-2">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-coral-100 text-coral-800">
+                    Active
+                  </span>
+                </div>
+              </div>
+              <div className="flex space-x-3">
+                <button className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors">
+                  Edit Profile
+                </button>
+                <button className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                  Change Password
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Account Information */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Database className="h-5 w-5 text-blue-600 mr-2" />
+              <h2 className="text-lg font-medium text-gray-900">Account Information</h2>
+            </div>
+          </div>
+          <div className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  defaultValue="Admin User"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  defaultValue="admin@cflhymnal.com"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Role
+                </label>
+                <input
+                  type="text"
+                  defaultValue="Super Administrator"
+                  disabled
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Last Login
+                </label>
+                <input
+                  type="text"
+                  defaultValue="Just now"
+                  disabled
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Security Settings */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Settings className="h-5 w-5 text-green-600 mr-2" />
+              <h2 className="text-lg font-medium text-gray-900">Security Settings</h2>
+            </div>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-medium text-gray-900">Two-Factor Authentication</h3>
+                <p className="text-sm text-gray-500">Add an extra layer of security to your account</p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" className="sr-only peer" />
+                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-coral-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-coral-600"></div>
+              </label>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-medium text-gray-900">Email Notifications</h3>
+                <p className="text-sm text-gray-500">Receive notifications about system updates</p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" defaultChecked className="sr-only peer" />
+                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-coral-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-coral-600"></div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderSettingsPage = () => (
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
+        <p className="text-gray-600 mt-1">Configure your CFL Hymnal admin panel</p>
+      </div>
+      
+      <div className="space-y-8">
+        {/* Admin User Section */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Settings className="h-5 w-5 text-coral-600 mr-2" />
+              <h2 className="text-lg font-medium text-gray-900">Admin User</h2>
+            </div>
+          </div>
+          <div className="p-6">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-coral-500 to-pink-600 rounded-full flex items-center justify-center">
+                <span className="text-white text-xl font-bold">A</span>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-medium text-gray-900">Admin User</h3>
+                <p className="text-gray-500">admin@cflhymnal.com</p>
+                <p className="text-sm text-gray-400 mt-1">Super Administrator</p>
+              </div>
+              <button className="px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors">
+                Edit Profile
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Globe className="h-5 w-5 text-blue-600 mr-2" />
+              <h2 className="text-lg font-medium text-gray-900">General Settings</h2>
+            </div>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Site Name
+                </label>
+                <input
+                  type="text"
+                  defaultValue="CFL Hymnal"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Admin Email
+                </label>
+                <input
+                  type="email"
+                  defaultValue="admin@cflhymnal.com"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Settings className="h-5 w-5 text-green-600 mr-2" />
+              <h2 className="text-lg font-medium text-gray-900">Feature Settings</h2>
+            </div>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-medium text-gray-900">User Registration</h3>
+                <p className="text-sm text-gray-500">Allow new users to register</p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" defaultChecked className="sr-only peer" />
+                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-coral-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-coral-600"></div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -148,268 +1622,91 @@ export default function AdminPanel() {
         <meta name="description" content="CFL Hymnal Admin Panel" />
       </Head>
       
-      <div className="flex h-screen bg-gray-50">
-        {/* Sidebar */}
-        <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-          {/* Logo */}
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
-                <Music className="w-6 h-6 text-white" />
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center py-4">
+              <div className="flex items-center">
+                <Music className="h-8 w-8 text-blue-600 mr-3" />
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900">CFL Hymnal</h1>
+                  <p className="text-sm text-gray-500">Admin Panel</p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-lg font-bold text-gray-900">CFL Hymnal</h1>
-                <p className="text-xs text-gray-500">Admin Panel</p>
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2">
+                  <Bell className="h-5 w-5 text-gray-400" />
+                  <span className="text-sm text-gray-600">Notifications</span>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center space-x-2 px-4 py-2 bg-coral-600 text-white rounded-lg hover:bg-coral-700 transition-colors"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="text-sm font-medium">Logout</span>
+                </button>
               </div>
             </div>
           </div>
+        </header>
 
-          {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveMenu(item.id)}
-                  className={`sidebar-link w-full ${activeMenu === item.id ? 'active' : ''}`}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
+        <div className="flex">
+          {/* Sidebar */}
+          <nav className="w-64 bg-white shadow-sm min-h-screen flex flex-col">
+            <div className="p-4 flex-1 overflow-y-auto">
+              <ul className="space-y-2">
+                {menuItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        onClick={() => setActiveMenu(item.id)}
+                        className={`w-full flex items-center px-4 py-2 text-left rounded-lg transition-colors ${
+                          activeMenu === item.id
+                            ? 'bg-coral-50 text-coral-700 border-r-4 border-coral-600'
+                            : 'text-gray-600 hover:bg-gray-50 hover:text-coral-600'
+                        }`}
+                      >
+                        <Icon className="h-5 w-5 mr-3" />
+                        {item.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            
           </nav>
 
-          {/* User Profile */}
-          <div className="p-4 border-t border-gray-200">
-            <div className="flex items-center gap-3 px-3 py-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-400 to-primary-600 rounded-full flex items-center justify-center text-white font-semibold">
-                A
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-gray-900">Admin User</p>
-                <p className="text-xs text-gray-500">admin@cflhymnal.com</p>
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Content */}
-        <main className="flex-1 flex flex-col overflow-hidden">
-          {/* Header */}
-          <header className="bg-white border-b border-gray-200 px-8 py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
-                <p className="text-sm text-gray-500 mt-1">Welcome to CFL Hymnal Admin</p>
-              </div>
-              <div className="flex items-center gap-4">
-                {/* Search */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search hymns..."
-                    className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none w-64"
-                  />
-                </div>
-                
-                {/* Add Hymn Button */}
-                <button
-                  onClick={() => setShowAddHymnModal(true)}
-                  className="btn-primary"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Hymn</span>
-                </button>
-
-                {/* Upload JSON Button */}
-                <button
-                  onClick={() => document.getElementById('fileInput').click()}
-                  className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2 font-medium"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>Upload JSON</span>
-                </button>
-                <input
-                  id="fileInput"
-                  type="file"
-                  accept=".json"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files[0];
-                    if (file) {
-                      const reader = new FileReader();
-                      reader.onload = (event) => {
-                        try {
-                          const hymnsData = JSON.parse(event.target.result);
-                          uploadHymns(hymnsData);
-                        } catch (error) {
-                          alert('Error parsing JSON file');
-                        }
-                      };
-                      reader.readAsText(file);
-                    }
-                  }}
-                />
-
-                {/* Notifications */}
-                <button className="relative p-2 text-gray-400 hover:text-gray-600 transition-colors">
-                  <Bell className="w-6 h-6" />
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-primary-600 rounded-full"></span>
-                </button>
-              </div>
-            </div>
-          </header>
-
-          {/* Content Area */}
-          <div className="flex-1 overflow-auto p-8">
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <div className="stat-card">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Hymns</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{stats.totalHymns}</p>
-                    <p className="text-xs text-green-600 mt-2">+12% from last month</p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <Music className="w-6 h-6 text-blue-600" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="stat-card">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Users</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{stats.totalUsers}</p>
-                    <p className="text-xs text-green-600 mt-2">+5% from last month</p>
-                  </div>
-                  <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-                    <Users className="w-6 h-6 text-green-600" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="stat-card">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Favorites</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{stats.totalFavorites}</p>
-                    <p className="text-xs text-green-600 mt-2">+8% from last month</p>
-                  </div>
-                  <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-                    <Database className="w-6 h-6 text-purple-600" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="stat-card">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Collections</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{Object.keys(stats.collections).length}</p>
-                    <p className="text-xs text-gray-500 mt-2">Active collections</p>
-                  </div>
-                  <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
-                    <FileText className="w-6 h-6 text-orange-600" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Collections Breakdown */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-8">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-semibold text-gray-900">Collections Overview</h3>
-              </div>
-              <div className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {Object.entries(stats.collections).map(([collection, count]) => (
-                    <div key={collection} className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-4 border border-gray-200">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-semibold text-gray-900">{collection}</h4>
-                        <Database className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <p className="text-3xl font-bold text-primary-600">{count}</p>
-                      <p className="text-xs text-gray-500 mt-1">hymns</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Recent Hymns Table */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-              <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900">Recent Hymns</h3>
-                <button className="text-primary-600 hover:text-primary-700 text-sm font-medium">
-                  View All
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead>
-                    <tr>
-                      <th className="table-header">Number</th>
-                      <th className="table-header">Title</th>
-                      <th className="table-header">Collection</th>
-                      <th className="table-header">Has Audio</th>
-                      <th className="table-header">Themes</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {hymns.slice(0, 10).map((hymn) => (
-                      <tr key={hymn.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="table-cell">
-                          <span className="font-semibold text-primary-600">#{hymn.number}</span>
-                        </td>
-                        <td className="table-cell font-medium">{hymn.title}</td>
-                        <td className="table-cell">
-                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-md bg-gray-100 text-gray-700">
-                            {hymn.collection}
-                          </span>
-                        </td>
-                        <td className="table-cell">
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                            hymn.has_audio 
-                              ? 'bg-green-100 text-green-700' 
-                              : 'bg-red-100 text-red-700'
-                          }`}>
-                            {hymn.has_audio ? '✓ Yes' : '✗ No'}
-                          </span>
-                        </td>
-                        <td className="table-cell">
-                          <div className="flex flex-wrap gap-1">
-                            {hymn.themes?.slice(0, 2).map((theme, idx) => (
-                              <span key={idx} className="inline-flex px-2 py-1 text-xs font-medium rounded-md bg-primary-50 text-primary-700">
-                                {theme}
-                              </span>
-                            ))}
-                            {hymn.themes?.length > 2 && (
-                              <span className="inline-flex px-2 py-1 text-xs font-medium rounded-md bg-gray-100 text-gray-600">
-                                +{hymn.themes.length - 2}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </main>
+          {/* Main Content */}
+          <main className="flex-1 overflow-y-auto">
+            {renderPageContent()}
+          </main>
+        </div>
       </div>
 
-      {/* Add Hymn Modal */}
+      {/* Modals */}
       <AddHymnModal
         isOpen={showAddHymnModal}
         onClose={() => setShowAddHymnModal(false)}
         onSave={saveHymn}
+      />
+
+      <BulkUploadModal
+        isOpen={showBulkUploadModal}
+        onClose={() => setShowBulkUploadModal(false)}
+        onUpload={uploadHymns}
+      />
+
+      <HymnEditor
+        hymn={editingHymn}
+        isOpen={showHymnEditor}
+        onClose={() => {
+          setShowHymnEditor(false);
+          setEditingHymn(null);
+        }}
+        onSave={updateHymn}
       />
     </>
   );

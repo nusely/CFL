@@ -178,12 +178,32 @@ export const HymnProvider = ({ children }) => {
     try {
       const isCurrentlyFavorite = state.favorites.includes(hymnId);
       
+      // Update local storage
       if (isCurrentlyFavorite) {
         await removeFromFavorites(hymnId);
         dispatch({ type: ACTIONS.REMOVE_FAVORITE, payload: hymnId });
       } else {
         await addToFavorites(hymnId);
         dispatch({ type: ACTIONS.ADD_FAVORITE, payload: hymnId });
+      }
+      
+      // Sync to Supabase if user is authenticated
+      try {
+        const { user } = await SupabaseService.getCurrentUser();
+        if (user) {
+          if (isCurrentlyFavorite) {
+            await SupabaseService.removeFavorite(user.id, hymnId);
+            console.log('✅ Removed favorite from Supabase');
+          } else {
+            await SupabaseService.addFavorite(user.id, hymnId);
+            console.log('✅ Added favorite to Supabase');
+          }
+        } else {
+          console.log('ℹ️ No user logged in, favorite saved locally only');
+        }
+      } catch (syncError) {
+        console.warn('⚠️ Failed to sync favorite to Supabase:', syncError.message);
+        // Continue anyway - local save succeeded
       }
     } catch (error) {
       console.error('❌ Failed to toggle favorite:', error);

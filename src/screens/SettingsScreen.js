@@ -12,12 +12,14 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useHymn } from '../context/SimpleHymnContext';
+import { useAuth } from '../context/AuthContext';
 import { theme } from '../styles/theme';
 import { clearAllData } from '../utils/storage';
 import { getAllHymns, getHymnsByCollection } from '../data';
 
 const SettingsScreen = ({ navigation }) => {
   const { settings, updateAppSettings, favorites, recent } = useHymn();
+  const { user, isAuthenticated, signOut } = useAuth();
   const [localSettings, setLocalSettings] = useState(settings);
   const [appStats, setAppStats] = useState({
     totalHymns: 0,
@@ -51,6 +53,33 @@ const SettingsScreen = ({ navigation }) => {
     const newSettings = { ...localSettings, [key]: value };
     setLocalSettings(newSettings);
     await updateAppSettings(newSettings);
+  };
+
+  const handleSignOut = () => {
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out? Your data will be saved in the cloud.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            const result = await signOut();
+            if (result.success) {
+              Alert.alert('Success', 'You have been signed out', [
+                { text: 'OK', onPress: () => navigation.navigate('Login') }
+              ]);
+            } else {
+              Alert.alert('Error', result.error || 'Failed to sign out');
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleClearData = () => {
@@ -196,6 +225,29 @@ const SettingsScreen = ({ navigation }) => {
             'cloud-sync',
             () => navigation.navigate('OfflineSettings'),
             theme.colors.primary
+          )}
+          
+          {/* Show Sign In/Sign Out based on auth state */}
+          {isAuthenticated ? (
+            <>
+              {renderActionButton(
+                'Sign Out',
+                user?.email || 'Signed in',
+                'logout',
+                handleSignOut,
+                theme.colors.error
+              )}
+            </>
+          ) : (
+            <>
+              {renderActionButton(
+                'Sign In',
+                'Sync your data across devices',
+                'login',
+                () => navigation.navigate('Login'),
+                theme.colors.primary
+              )}
+            </>
           )}
           
           {renderActionButton(

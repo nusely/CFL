@@ -139,6 +139,7 @@ ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 -- Users can only see their own data
 CREATE POLICY "Users can view own profile" ON users FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON users FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can insert own profile" ON users FOR INSERT WITH CHECK (auth.uid() = id);
 
 -- Hymns are public (readable by all authenticated users)
 CREATE POLICY "Hymns are viewable by authenticated users" ON hymns FOR SELECT USING (auth.role() = 'authenticated');

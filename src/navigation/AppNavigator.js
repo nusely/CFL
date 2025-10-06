@@ -6,6 +6,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 
 // Import screens
 import SplashScreen from '../screens/SplashScreen';
+import LoginScreen from '../screens/LoginScreen';
+import SignupScreen from '../screens/SignupScreen';
 import HomeScreen from '../screens/HomeScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import HymnDetailScreen from '../screens/HymnDetailScreen';
@@ -130,7 +132,22 @@ const AppNavigator = () => {
           options={{ headerShown: false }}
         />
         <Stack.Screen 
+          name="Login" 
+          component={LoginScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen 
+          name="Signup" 
+          component={SignupScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen 
           name="Main" 
+          component={TabNavigator}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen 
+          name="MainTabs" 
           component={TabNavigator}
           options={{ headerShown: false }}
         />

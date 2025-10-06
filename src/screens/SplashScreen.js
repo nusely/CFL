@@ -36,7 +36,7 @@ const SplashScreen = ({ navigation }) => {
     // Navigate to main screen after loading
     const timer = setTimeout(() => {
       if (!isLoading) {
-        navigation.replace('Main');
+        navigation.replace('Login');
       }
     }, 2000);
 
@@ -46,7 +46,7 @@ const SplashScreen = ({ navigation }) => {
   useEffect(() => {
     if (!isLoading) {
       const timer = setTimeout(() => {
-        navigation.replace('Main');
+        navigation.replace('Login');
       }, 500);
       return () => clearTimeout(timer);
     }
