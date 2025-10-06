@@ -4,11 +4,12 @@ import NetworkService from './NetworkService';
 
 class CloudSyncService {
   constructor() {
+    // Placeholder endpoints - replace with your actual backend URLs when ready
     this.syncEndpoints = {
-      favorites: 'https://api.cflhymns.com/sync/favorites',
-      settings: 'https://api.cflhymns.com/sync/settings',
-      preferences: 'https://api.cflhymns.com/sync/preferences',
-      // Add more endpoints as needed
+      favorites: 'https://api.cflhymns.com/sync/favorites', // Placeholder
+      settings: 'https://api.cflhymns.com/sync/settings',   // Placeholder
+      preferences: 'https://api.cflhymns.com/sync/preferences', // Placeholder
+      // Add more endpoints as needed when you set up your backend
     };
     
     this.syncQueue = [];
@@ -197,12 +198,13 @@ class CloudSyncService {
     }
   }
 
-  // Cloud API methods (placeholders - integrate with your backend)
+  // Cloud API methods (using local storage for now - integrate with your backend later)
   async getCloudFavorites() {
     try {
-      // Placeholder - replace with actual API call
-      const response = await this.makeApiCall('GET', this.syncEndpoints.favorites);
-      return response.data || [];
+      // For now, use local storage to simulate cloud storage
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const cloudData = await AsyncStorage.getItem('cloud_favorites');
+      return cloudData ? JSON.parse(cloudData) : [];
     } catch (error) {
       console.error('Error fetching cloud favorites:', error);
       return [];
@@ -211,9 +213,10 @@ class CloudSyncService {
 
   async uploadFavoritesToCloud(favorites) {
     try {
-      // Placeholder - replace with actual API call
-      await this.makeApiCall('POST', this.syncEndpoints.favorites, { favorites });
-      console.log('📤 Favorites uploaded to cloud');
+      // For now, save to local storage to simulate cloud upload
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      await AsyncStorage.setItem('cloud_favorites', JSON.stringify(favorites));
+      console.log('📤 Favorites saved locally (simulating cloud upload)');
     } catch (error) {
       console.error('Error uploading favorites to cloud:', error);
       throw error;
@@ -222,8 +225,10 @@ class CloudSyncService {
 
   async getCloudSettings() {
     try {
-      const response = await this.makeApiCall('GET', this.syncEndpoints.settings);
-      return response.data || {};
+      // For now, use local storage to simulate cloud storage
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const cloudData = await AsyncStorage.getItem('cloud_settings');
+      return cloudData ? JSON.parse(cloudData) : {};
     } catch (error) {
       console.error('Error fetching cloud settings:', error);
       return {};
@@ -232,8 +237,10 @@ class CloudSyncService {
 
   async uploadSettingsToCloud(settings) {
     try {
-      await this.makeApiCall('POST', this.syncEndpoints.settings, { settings });
-      console.log('📤 Settings uploaded to cloud');
+      // For now, save to local storage to simulate cloud upload
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      await AsyncStorage.setItem('cloud_settings', JSON.stringify(settings));
+      console.log('📤 Settings saved locally (simulating cloud upload)');
     } catch (error) {
       console.error('Error uploading settings to cloud:', error);
       throw error;
@@ -242,8 +249,10 @@ class CloudSyncService {
 
   async getCloudUserPreferences() {
     try {
-      const response = await this.makeApiCall('GET', this.syncEndpoints.preferences);
-      return response.data || {};
+      // For now, use local storage to simulate cloud storage
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const cloudData = await AsyncStorage.getItem('cloud_preferences');
+      return cloudData ? JSON.parse(cloudData) : {};
     } catch (error) {
       console.error('Error fetching cloud preferences:', error);
       return {};
@@ -252,41 +261,18 @@ class CloudSyncService {
 
   async uploadUserPreferencesToCloud(preferences) {
     try {
-      await this.makeApiCall('POST', this.syncEndpoints.preferences, { preferences });
-      console.log('📤 User preferences uploaded to cloud');
+      // For now, save to local storage to simulate cloud upload
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      await AsyncStorage.setItem('cloud_preferences', JSON.stringify(preferences));
+      console.log('📤 User preferences saved locally (simulating cloud upload)');
     } catch (error) {
       console.error('Error uploading preferences to cloud:', error);
       throw error;
     }
   }
 
-  // Generic API call method
-  async makeApiCall(method, url, data = null) {
-    try {
-      const options = {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await this.getAuthToken()}`,
-        },
-      };
-
-      if (data) {
-        options.body = JSON.stringify(data);
-      }
-
-      const response = await fetch(url, options);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error(`API call failed (${method} ${url}):`, error);
-      throw error;
-    }
-  }
+  // Note: makeApiCall method removed since we're using local storage for now
+  // When you set up a real backend, you can add the API call methods here
 
   async getAuthToken() {
     // Placeholder - implement your authentication logic
