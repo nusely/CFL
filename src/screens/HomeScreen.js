@@ -41,13 +41,20 @@ const NewHomeScreen = ({ navigation, route }) => {
 
   // Calculate stats
   useEffect(() => {
-    const allHymns = getAllHymns();
-    const lisHymns = getHymnsByCollection('LIS');
-    const tabHymns = getHymnsByCollection('TAB');
-    const audioHymns = allHymns.filter(hymn => hymn.hasAudio);
+    // Use hymns from Supabase (context) instead of local JSON
+    const lisHymns = hymns.filter(h => h.collection === 'LIS');
+    const tabHymns = hymns.filter(h => h.collection === 'TAB');
+    const audioHymns = hymns.filter(hymn => hymn.hasAudio || hymn.has_audio);
+    
+    console.log('📊 Stats calculated from Supabase data:', {
+      total: hymns.length,
+      lis: lisHymns.length,
+      tab: tabHymns.length,
+      audio: audioHymns.length
+    });
     
     setStats({
-      totalHymns: allHymns.length,
+      totalHymns: hymns.length,
       lisHymns: lisHymns.length,
       tabHymns: tabHymns.length,
       audioHymns: audioHymns.length,
