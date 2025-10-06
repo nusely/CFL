@@ -8,12 +8,15 @@ import {
   StatusBar,
   Share,
   Alert,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useHymn } from '../context/SimpleHymnContext';
 import { useAudio } from '../context/EnhancedAudioContext';
 import { theme } from '../styles/theme';
+import FadeInView from '../components/FadeInView';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const HymnDetailScreen = ({ navigation, route }) => {
   const { hymn } = route.params;
@@ -100,13 +103,54 @@ const HymnDetailScreen = ({ navigation, route }) => {
 
   const handleShare = async () => {
     try {
-      const shareText = `${hymn.title} (Hymn #${hymn.number})\n\n${hymn.verses.map(verse => verse.text).join('\n\n')}`;
+      let shareText = `**${hymn.title}**\n${hymn.collection} #${hymn.number}\n\n`;
+
+      // Add first verse
+      if (hymn.verses && hymn.verses.length > 0) {
+        shareText += `Verse 1:\n${hymn.verses[0].text}\n\n`;
+      }
+
+      // Add chorus after first verse (if exists)
+      if (hymn.chorus && hymn.chorus.text) {
+        shareText += `Chorus:\n${hymn.chorus.text}\n\n`;
+      }
+
+      // Add remaining verses
+      if (hymn.verses && hymn.verses.length > 1) {
+        for (let i = 1; i < hymn.verses.length; i++) {
+          shareText += `Verse ${i + 1}:\n${hymn.verses[i].text}\n\n`;
+        }
+      }
+
+      // Add themes if available
+      if (hymn.themes && hymn.themes.length > 0) {
+        shareText += `Themes: ${hymn.themes.join(', ')}\n\n`;
+      }
+
+      // Add CFL branding
+      shareText += `Shared from CFL Hymnal App`;
+
       await Share.share({
         message: shareText,
-        title: hymn.title,
+        title: `${hymn.title} - CFL Hymnal`,
       });
     } catch (error) {
+      console.error('Error sharing hymn:', error);
       Alert.alert('Error', 'Unable to share hymn');
+    }
+  };
+
+  const handleDownloadAction = async () => {
+    try {
+      if (isAudioDownloaded(hymn.id)) {
+        await deleteDownloadedAudio(hymn);
+        Alert.alert('Success', 'Audio removed from offline storage');
+      } else {
+        await downloadAudio(hymn);
+        Alert.alert('Success', 'Audio downloaded for offline use');
+      }
+    } catch (error) {
+      Alert.alert('Download Error', error.message || 'Failed to download audio');
     }
   };
 
@@ -130,20 +174,6 @@ const HymnDetailScreen = ({ navigation, route }) => {
       // Audio will be controlled by persistent bottom player
     } catch (error) {
       Alert.alert('Audio Error', error.message || 'Failed to play audio');
-    }
-  };
-
-  const handleDownloadAction = async () => {
-    try {
-      if (isAudioDownloaded(hymn.id)) {
-        await deleteDownloadedAudio(hymn);
-        Alert.alert('Success', 'Audio removed from offline storage');
-      } else {
-        await downloadAudio(hymn);
-        Alert.alert('Success', 'Audio downloaded for offline use');
-      }
-    } catch (error) {
-      Alert.alert('Download Error', error.message || 'Failed to download audio');
     }
   };
 
@@ -363,18 +393,20 @@ const HymnDetailScreen = ({ navigation, route }) => {
         </TouchableOpacity>
 
         {/* Audio Play Button */}
-        {hymn.hasAudio && (
-          <TouchableOpacity
-            style={styles.audioPlayButton}
-            onPress={handleAudioAction}
-          >
-            <MaterialIcons 
-              name={getAudioIcon()} 
-              size={24} 
-              color="#FFFFFF" 
-            />
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={[
+            styles.audioPlayButton,
+            !hymn.hasAudio && styles.inactiveAudioButton
+          ]}
+          onPress={handleAudioAction}
+          disabled={!hymn.hasAudio}
+        >
+          <MaterialIcons 
+            name={getAudioIcon()} 
+            size={24} 
+            color={hymn.hasAudio ? "#FFFFFF" : theme.colors.textLight} 
+          />
+        </TouchableOpacity>
       </View>
 
     </SafeAreaView>
@@ -573,6 +605,10 @@ const styles = StyleSheet.create({
     width: 60,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  inactiveAudioButton: {
+    backgroundColor: theme.colors.lightGray,
+    opacity: 0.6,
   },
   glassPlayButton: {
     padding: 12,

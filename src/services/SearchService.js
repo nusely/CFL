@@ -1,3 +1,5 @@
+import CacheService from './CacheService';
+
 // Enhanced Search Service with advanced filtering and sorting
 class SearchService {
   constructor() {
@@ -8,10 +10,20 @@ class SearchService {
       sortBy: 'title',
       sortOrder: 'asc',
     };
+    this.cacheService = CacheService;
   }
 
-  // Main search function with filters
-  searchHymns(hymns, query, filters = this.defaultFilters) {
+  // Main search function with filters and caching
+  async searchHymns(hymns, query, filters = this.defaultFilters) {
+    // Check cache first
+    const cacheKey = `search_${JSON.stringify({ query, filters })}`;
+    const cachedResults = await this.cacheService.get(cacheKey);
+    
+    if (cachedResults) {
+      console.log('Using cached search results for:', query);
+      return cachedResults;
+    }
+
     let results = [...hymns];
 
     // Apply text search
@@ -24,6 +36,9 @@ class SearchService {
 
     // Apply sorting
     results = this.applySorting(results, filters.sortBy, filters.sortOrder);
+
+    // Cache the results
+    await this.cacheService.set(cacheKey, results, 60 * 60 * 1000); // 1 hour cache
 
     return results;
   }
@@ -162,9 +177,24 @@ class SearchService {
     };
   }
 
-  // Get search suggestions based on query
-  getSearchSuggestions(hymns, query, limit = 5) {
-    if (!query || query.length < 2) return [];
+  // Get search suggestions based on query with caching
+  async getSearchSuggestions(hymns, query, limit = 5) {
+    if (!query || query.length < 2) {
+      // Return recent searches when no query
+      const recentSearches = await this.getRecentSearches();
+      return recentSearches.slice(0, limit).map(search => ({
+        text: search,
+        isRecent: true,
+        type: 'recent',
+      }));
+    }
+
+    const cacheKey = `suggestions_${query.toLowerCase()}`;
+    const cachedSuggestions = await this.cacheService.get(cacheKey);
+    
+    if (cachedSuggestions) {
+      return cachedSuggestions.slice(0, limit);
+    }
 
     const suggestions = [];
     const searchTerm = query.toLowerCase();
@@ -177,6 +207,7 @@ class SearchService {
         type: 'title',
         text: hymn.title,
         hymn: hymn,
+        isRecent: false,
       }));
 
     // Get theme suggestions
@@ -187,11 +218,28 @@ class SearchService {
       .map(theme => ({
         type: 'theme',
         text: theme,
+        isRecent: false,
       }));
 
-    suggestions.push(...titleMatches, ...themeMatches);
+    // Get author suggestions
+    const authorMatches = hymns
+      .filter(hymn => hymn.author && hymn.author.toLowerCase().includes(searchTerm))
+      .slice(0, 2)
+      .map(hymn => ({
+        type: 'author',
+        text: hymn.author,
+        hymn: hymn,
+        isRecent: false,
+      }));
+
+    suggestions.push(...titleMatches, ...themeMatches, ...authorMatches);
     
-    return suggestions.slice(0, limit);
+    const finalSuggestions = suggestions.slice(0, limit);
+    
+    // Cache suggestions
+    await this.cacheService.set(cacheKey, finalSuggestions, 30 * 60 * 1000); // 30 minutes cache
+    
+    return finalSuggestions;
   }
 
   // Get search statistics

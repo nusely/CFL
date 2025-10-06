@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icons.png",
     "splash": {
       "resizeMode": "contain",
       "backgroundColor": "#FF6B6B"

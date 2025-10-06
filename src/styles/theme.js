@@ -108,17 +108,18 @@ export const darkColors = {
 };
 
 export const typography = {
-  // Font sizes
-  h1: 32,
-  h2: 28,
-  h3: 24,
-  h4: 20,
-  h5: 18,
-  h6: 16,
-  body: 16,
-  bodySmall: 14,
-  caption: 12,
-  small: 10,
+  // Font sizes with better hierarchy
+  display: 36,        // Large display text
+  h1: 32,             // Main headings
+  h2: 28,             // Section headings
+  h3: 24,             // Subsection headings
+  h4: 20,             // Card titles
+  h5: 18,             // Small headings
+  h6: 16,             // Micro headings
+  body: 16,           // Regular text
+  bodySmall: 14,      // Secondary text
+  caption: 12,        // Captions and labels
+  small: 10,          // Very small text
   
   // Font weights
   light: '300',
@@ -128,12 +129,66 @@ export const typography = {
   bold: '700',
   extraBold: '800',
   
-  // Line heights
+  // Line heights for better readability
   lineHeight: {
-    tight: 1.2,
-    normal: 1.4,
-    relaxed: 1.6,
-    loose: 1.8,
+    tight: 1.2,       // For headings
+    normal: 1.4,      // For body text
+    relaxed: 1.6,     // For hymn lyrics
+    loose: 1.8,       // For long text blocks
+  },
+  
+  // Typography styles for common use cases
+  styles: {
+    display: {
+      fontSize: 36,
+      fontWeight: '700',
+      lineHeight: 43.2,
+    },
+    heading1: {
+      fontSize: 32,
+      fontWeight: '700',
+      lineHeight: 38.4,
+    },
+    heading2: {
+      fontSize: 28,
+      fontWeight: '600',
+      lineHeight: 33.6,
+    },
+    heading3: {
+      fontSize: 24,
+      fontWeight: '600',
+      lineHeight: 28.8,
+    },
+    heading4: {
+      fontSize: 20,
+      fontWeight: '500',
+      lineHeight: 24,
+    },
+    body: {
+      fontSize: 16,
+      fontWeight: '400',
+      lineHeight: 22.4,
+    },
+    bodySmall: {
+      fontSize: 14,
+      fontWeight: '400',
+      lineHeight: 19.6,
+    },
+    caption: {
+      fontSize: 12,
+      fontWeight: '400',
+      lineHeight: 16.8,
+    },
+    hymnText: {
+      fontSize: 16,
+      fontWeight: '400',
+      lineHeight: 24, // Relaxed for better hymn reading
+    },
+    hymnTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      lineHeight: 21.6,
+    },
   },
 };
 
@@ -204,6 +259,58 @@ export const dimensions = {
   isTablet: width >= 768,
 };
 
+// Animation utilities
+export const animations = {
+  // Timing functions
+  timing: {
+    fast: 200,
+    normal: 300,
+    slow: 500,
+    slower: 800,
+  },
+  
+  // Easing functions
+  easing: {
+    linear: 'linear',
+    ease: 'ease',
+    easeIn: 'ease-in',
+    easeOut: 'ease-out',
+    easeInOut: 'ease-in-out',
+    // React Native specific
+    bezier: 'cubic-bezier(0.4, 0.0, 0.2, 1)',
+    bezierIn: 'cubic-bezier(0.4, 0.0, 1, 1)',
+    bezierOut: 'cubic-bezier(0.0, 0.0, 0.2, 1)',
+  },
+  
+  // Common animation configurations
+  configs: {
+    fadeIn: {
+      duration: 300,
+      useNativeDriver: true,
+    },
+    fadeOut: {
+      duration: 200,
+      useNativeDriver: true,
+    },
+    slideIn: {
+      duration: 300,
+      useNativeDriver: true,
+    },
+    slideOut: {
+      duration: 250,
+      useNativeDriver: true,
+    },
+    scale: {
+      duration: 200,
+      useNativeDriver: true,
+    },
+    bounce: {
+      duration: 400,
+      useNativeDriver: true,
+    },
+  },
+};
+
 // Theme object that can be switched between light and dark
 export const createTheme = (isDark = false) => ({
   colors: isDark ? darkColors : colors,
@@ -212,6 +319,7 @@ export const createTheme = (isDark = false) => ({
   borderRadius,
   shadows,
   dimensions,
+  animations,
   isDark,
 });
 

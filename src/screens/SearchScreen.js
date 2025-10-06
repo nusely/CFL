@@ -9,15 +9,20 @@ import {
   StatusBar,
   Alert,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Audio } from 'expo-audio';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useHymn } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 import SearchHymnCard from '../components/SearchHymnCard';
 import AdvancedSearchFilters from '../components/AdvancedSearchFilters';
 import SearchService from '../services/SearchService';
+import SearchSuggestions from '../components/SearchSuggestions';
+import LoadingSpinner from '../components/LoadingSpinner';
+import FadeInView from '../components/FadeInView';
 
 const SearchScreen = ({ navigation }) => {
   const { hymns } = useHymn();
@@ -30,6 +35,9 @@ const SearchScreen = ({ navigation }) => {
   const [filters, setFilters] = useState(SearchService.defaultFilters);
   const [searchStats, setSearchStats] = useState(null);
   const [recentSearches, setRecentSearches] = useState([]);
+  const [searchSuggestions, setSearchSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
 
   // Memoize search results for performance
   const memoizedSearchResults = useMemo(() => {
@@ -46,11 +54,11 @@ const SearchScreen = ({ navigation }) => {
   }, []);
 
   // Enhanced search functionality
-  const performSearch = (query, currentFilters) => {
+  const performSearch = async (query, currentFilters) => {
     setIsSearching(true);
     
     try {
-      const results = SearchService.searchHymns(hymns, query, currentFilters);
+      const results = await SearchService.searchHymns(hymns, query, currentFilters);
       setSearchResults(results);
       
       const stats = SearchService.getSearchStats(hymns, query, currentFilters);
@@ -58,12 +66,10 @@ const SearchScreen = ({ navigation }) => {
       
       // Save search to recent searches
       if (query && query.trim()) {
-        SearchService.saveRecentSearch(query.trim(), hymns).then(() => {
-          // Reload recent searches after saving
-          SearchService.getRecentSearches().then(recent => {
-            setRecentSearches(recent);
-          });
-        });
+        await SearchService.saveRecentSearch(query.trim(), results);
+        // Reload recent searches after saving
+        const updatedRecent = await SearchService.getRecentSearches();
+        setRecentSearches(updatedRecent);
       }
     } catch (error) {
       console.error('❌ Search failed:', error);
@@ -78,29 +84,71 @@ const SearchScreen = ({ navigation }) => {
     performSearch(searchQuery, newFilters);
   };
 
-  // Debounced search with useCallback for performance
+  // Debounced search function
   const debouncedSearch = useCallback(
     (() => {
       let timeoutId;
-      return (query, currentFilters) => {
+      return (query, filters) => {
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
-          performSearch(query, currentFilters);
-        }, 300); // 300ms delay
+          performSearch(query, filters);
+        }, 300);
       };
     })(),
-    []
+    [performSearch]
   );
 
-  const handleSearchChange = (text) => {
+  const handleSearchChange = async (text) => {
     setSearchQuery(text);
     debouncedSearch(text, filters);
+    
+    // Load search suggestions
+    if (text.length >= 2 || text.length === 0) {
+      setIsLoadingSuggestions(true);
+      setShowSuggestions(true);
+      
+      try {
+        const suggestions = await SearchService.getSearchSuggestions(hymns, text);
+        setSearchSuggestions(suggestions);
+      } catch (error) {
+        console.error('Error loading suggestions:', error);
+      } finally {
+        setIsLoadingSuggestions(false);
+      }
+    } else {
+      setShowSuggestions(false);
+      setSearchSuggestions([]);
+    }
   };
 
   const clearSearch = () => {
     setSearchQuery('');
     setSearchResults([]);
     setSearchStats(null);
+    setShowSuggestions(false);
+    setSearchSuggestions([]);
+  };
+
+  const handleSuggestionPress = (suggestion) => {
+    if (suggestion.hymn) {
+      // Navigate to hymn detail
+      navigation.navigate('HymnDetail', { hymn: suggestion.hymn });
+    } else {
+      // Set as search query
+      setSearchQuery(suggestion.text);
+      performSearch(suggestion.text, filters);
+    }
+    setShowSuggestions(false);
+  };
+
+  const handleClearRecentSearches = async () => {
+    try {
+      await AsyncStorage.removeItem('recent_searches');
+      setRecentSearches([]);
+      setSearchSuggestions([]);
+    } catch (error) {
+      console.error('Error clearing recent searches:', error);
+    }
   };
 
   const clearFilters = () => {
@@ -355,6 +403,21 @@ const SearchScreen = ({ navigation }) => {
           </View>
         )}
 
+        {/* Search Suggestions */}
+        <SearchSuggestions
+          suggestions={searchSuggestions}
+          onSuggestionPress={handleSuggestionPress}
+          onClearHistory={handleClearRecentSearches}
+          visible={showSuggestions && (searchSuggestions.length > 0 || isLoadingSuggestions)}
+        />
+        
+        {isLoadingSuggestions && (
+          <View style={styles.suggestionsLoading}>
+            <LoadingSpinner size="small" />
+            <Text style={styles.suggestionsLoadingText}>Loading suggestions...</Text>
+          </View>
+        )}
+
       </View>
 
       {/* Search Results */}
@@ -557,6 +620,20 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     marginLeft: 12,
     flex: 1,
+  },
+  suggestionsLoading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.md,
+    marginTop: theme.spacing.sm,
+  },
+  suggestionsLoadingText: {
+    ...theme.typography.styles.bodySmall,
+    color: theme.colors.textSecondary,
+    marginLeft: theme.spacing.sm,
   },
 });
 
