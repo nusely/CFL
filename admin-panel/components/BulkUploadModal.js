@@ -145,6 +145,7 @@ const BulkUploadModal = ({ isOpen, onClose, onUpload }) => {
   const downloadTemplate = () => {
     const template = [
       {
+        "_comment": "Valid collections: LIS, TAB, HYMN_B, OTHERS (must be uppercase)",
         "title": "Example Hymn Title",
         "number": "1",
         "collection": "LIS",
@@ -158,10 +159,14 @@ const BulkUploadModal = ({ isOpen, onClose, onUpload }) => {
           {
             "number": "1",
             "text": "This is the first verse of the hymn..."
+          },
+          {
+            "number": "2",
+            "text": "This is the second verse (add more as needed)..."
           }
         ],
         "chorus": {
-          "text": "This is the chorus of the hymn..."
+          "text": "This is the chorus of the hymn (optional)..."
         },
         "hasAudio": false,
         "audioFile": ""
@@ -204,6 +209,11 @@ const BulkUploadModal = ({ isOpen, onClose, onUpload }) => {
             <p className="text-blue-800 text-sm mb-3">
               Download our JSON template to see the correct format for hymn data.
             </p>
+            <div className="text-xs text-blue-700 mb-3 space-y-1">
+              <p><strong>Valid Collections:</strong> LIS, TAB, HYMN_B, OTHERS (must be uppercase)</p>
+              <p><strong>Required Fields:</strong> title, number, collection</p>
+              <p><strong>Optional Fields:</strong> composer, year, themes, verses, chorus, hasAudio</p>
+            </div>
             <button
               onClick={downloadTemplate}
               className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"

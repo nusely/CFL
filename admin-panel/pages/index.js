@@ -22,7 +22,10 @@ export default function AdminPanel() {
     totalHymns: 0,
     totalUsers: 0,
     totalFavorites: 0,
-    collections: {}
+    collections: {},
+    hymnsWithAudio: 0,
+    hymnsWithoutAudio: 0,
+    audioPercentage: 0
   });
   const [currentUser, setCurrentUser] = useState(null);
 
@@ -56,6 +59,7 @@ export default function AdminPanel() {
   // Audio upload state
   const [showAudioUploadModal, setShowAudioUploadModal] = useState(false);
   const [selectedHymnForAudio, setSelectedHymnForAudio] = useState(null);
+  const [hymnSearchQuery, setHymnSearchQuery] = useState('');
 
   // Check authentication
   useEffect(() => {
@@ -174,6 +178,14 @@ export default function AdminPanel() {
         throw hymnsError;
       }
 
+      // Normalize data: convert snake_case to camelCase for consistency
+      const normalizedHymns = hymnsData?.map(hymn => ({
+        ...hymn,
+        hasAudio: hymn.has_audio || false,
+        audioFile: hymn.audio_file || null,
+        audioUrl: hymn.audio_url || null,
+      })) || [];
+
       // Load stats
       const { count: usersCount } = await supabase
         .from('users')
@@ -183,18 +195,31 @@ export default function AdminPanel() {
         .from('user_favorites')
         .select('*', { count: 'exact', head: true });
 
-      // Calculate collections
+      // Calculate collections and audio stats
       const collections = {};
-      hymnsData?.forEach(hymn => {
+      let hymnsWithAudio = 0;
+      
+      normalizedHymns.forEach(hymn => {
         collections[hymn.collection] = (collections[hymn.collection] || 0) + 1;
+        if (hymn.hasAudio) {
+          hymnsWithAudio++;
+        }
       });
 
-      setHymns(hymnsData || []);
+      const hymnsWithoutAudio = normalizedHymns.length - hymnsWithAudio;
+      const audioPercentage = normalizedHymns.length > 0 
+        ? ((hymnsWithAudio / normalizedHymns.length) * 100).toFixed(1)
+        : 0;
+
+      setHymns(normalizedHymns);
       setStats({
-        totalHymns: hymnsData?.length || 0,
+        totalHymns: normalizedHymns.length || 0,
         totalUsers: usersCount || 0,
         totalFavorites: favoritesCount || 0,
-        collections
+        collections,
+        hymnsWithAudio,
+        hymnsWithoutAudio,
+        audioPercentage
       });
     } catch (error) {
       console.error('Error loading data:', error);
@@ -418,7 +443,7 @@ export default function AdminPanel() {
             <div>
               <p className="text-sm font-medium text-gray-500">Total Hymns</p>
               <p className="text-3xl font-bold text-gray-900">{stats.totalHymns}</p>
-              <p className="text-sm text-green-600 mt-1">+12% from last month</p>
+              <p className="text-sm text-gray-600 mt-1">Across 3 collections</p>
             </div>
             <div className="p-3 bg-coral-50 rounded-full">
               <Database className="h-8 w-8 text-coral-600" />
@@ -431,7 +456,7 @@ export default function AdminPanel() {
             <div>
               <p className="text-sm font-medium text-gray-500">Total Users</p>
               <p className="text-3xl font-bold text-gray-900">{stats.totalUsers}</p>
-              <p className="text-sm text-green-600 mt-1">+5% from last month</p>
+              <p className="text-sm text-gray-600 mt-1">Registered app users</p>
             </div>
             <div className="p-3 bg-green-50 rounded-full">
               <Users className="h-8 w-8 text-green-600" />
@@ -444,7 +469,7 @@ export default function AdminPanel() {
             <div>
               <p className="text-sm font-medium text-gray-500">Total Favorites</p>
               <p className="text-3xl font-bold text-gray-900">{stats.totalFavorites}</p>
-              <p className="text-sm text-green-600 mt-1">+8% from last month</p>
+              <p className="text-sm text-gray-600 mt-1">User favorites</p>
             </div>
             <div className="p-3 bg-red-50 rounded-full">
               <Heart className="h-8 w-8 text-red-600" />
@@ -525,14 +550,14 @@ export default function AdminPanel() {
               <div className="p-3 bg-blue-50 rounded-full w-16 h-16 mx-auto mb-3 flex items-center justify-center">
                 <Volume2 className="h-8 w-8 text-blue-600" />
               </div>
-              <h4 className="font-semibold text-gray-900">{hymns.filter(h => h.hasAudio).length}</h4>
+              <h4 className="font-semibold text-gray-900">{stats.hymnsWithAudio}</h4>
               <p className="text-sm text-gray-500">Hymns with Audio</p>
             </div>
             <div className="text-center">
               <div className="p-3 bg-red-50 rounded-full w-16 h-16 mx-auto mb-3 flex items-center justify-center">
                 <Music className="h-8 w-8 text-red-600" />
               </div>
-              <h4 className="font-semibold text-gray-900">{hymns.filter(h => !h.hasAudio).length}</h4>
+              <h4 className="font-semibold text-gray-900">{stats.hymnsWithoutAudio}</h4>
               <p className="text-sm text-gray-500">Missing Audio</p>
             </div>
             <div className="text-center">
@@ -540,7 +565,7 @@ export default function AdminPanel() {
                 <BarChart3 className="h-8 w-8 text-green-600" />
               </div>
               <h4 className="font-semibold text-gray-900">
-                {((hymns.filter(h => h.hasAudio).length / stats.totalHymns) * 100).toFixed(1)}%
+                {stats.audioPercentage}%
               </h4>
               <p className="text-sm text-gray-500">Audio Coverage</p>
             </div>
@@ -1209,8 +1234,8 @@ export default function AdminPanel() {
     }));
 
     const audioData = [
-      { name: 'With Audio', value: hymns.filter(h => h.hasAudio).length, color: '#22c55e' },
-      { name: 'Without Audio', value: hymns.filter(h => !h.hasAudio).length, color: '#ef4444' }
+      { name: 'With Audio', value: stats.hymnsWithAudio, color: '#22c55e' },
+      { name: 'Without Audio', value: stats.hymnsWithoutAudio, color: '#ef4444' }
     ];
 
     const themeData = {};
@@ -1280,7 +1305,7 @@ export default function AdminPanel() {
               <div>
                 <p className="text-sm font-medium text-gray-500">Total Users</p>
                 <p className="text-3xl font-bold text-gray-900">{stats.totalUsers}</p>
-                <p className="text-sm text-green-600 mt-1">Active users</p>
+                <p className="text-sm text-gray-600 mt-1">Registered users</p>
               </div>
               <div className="p-3 bg-blue-50 rounded-full">
                 <Users className="h-8 w-8 text-blue-600" />
@@ -1400,8 +1425,8 @@ export default function AdminPanel() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500">Hymns with Audio</p>
-              <p className="text-3xl font-bold text-gray-900">{hymns.filter(h => h.hasAudio).length}</p>
-              <p className="text-sm text-green-600 mt-1">+12% from last month</p>
+              <p className="text-3xl font-bold text-gray-900">{stats.hymnsWithAudio}</p>
+              <p className="text-sm text-green-600 mt-1">{stats.audioPercentage}% of total hymns</p>
             </div>
             <div className="p-3 bg-coral-50 rounded-full">
               <Volume2 className="h-8 w-8 text-coral-600" />
@@ -1413,8 +1438,8 @@ export default function AdminPanel() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500">Missing Audio</p>
-              <p className="text-3xl font-bold text-gray-900">{hymns.filter(h => !h.hasAudio).length}</p>
-              <p className="text-sm text-red-600 mt-1">Needs attention</p>
+              <p className="text-3xl font-bold text-gray-900">{stats.hymnsWithoutAudio}</p>
+              <p className="text-sm text-gray-600 mt-1">{(100 - stats.audioPercentage).toFixed(1)}% remaining</p>
             </div>
             <div className="p-3 bg-red-50 rounded-full">
               <Music className="h-8 w-8 text-red-600" />
@@ -1427,9 +1452,14 @@ export default function AdminPanel() {
             <div>
               <p className="text-sm font-medium text-gray-500">Audio Coverage</p>
               <p className="text-3xl font-bold text-gray-900">
-                {((hymns.filter(h => h.hasAudio).length / stats.totalHymns) * 100).toFixed(1)}%
+                {stats.audioPercentage}%
               </p>
-              <p className="text-sm text-green-600 mt-1">Good progress</p>
+              <p className="text-sm text-gray-600 mt-1">
+                {stats.audioPercentage >= 75 ? 'Excellent progress!' : 
+                 stats.audioPercentage >= 50 ? 'Good progress' : 
+                 stats.audioPercentage >= 25 ? 'Making progress' : 
+                 'Just getting started'}
+              </p>
             </div>
             <div className="p-3 bg-green-50 rounded-full">
               <BarChart3 className="h-8 w-8 text-green-600" />
@@ -1518,7 +1548,11 @@ export default function AdminPanel() {
                 </p>
               </div>
               <button
-                onClick={() => setShowAudioUploadModal(false)}
+                onClick={() => {
+                  setShowAudioUploadModal(false);
+                  setSelectedHymnForAudio(null);
+                  setHymnSearchQuery('');
+                }}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1533,6 +1567,20 @@ export default function AdminPanel() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Select Hymn (Optional)
                 </label>
+                
+                {/* Search Input */}
+                <div className="relative mb-2">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search by title, number, or collection..."
+                    value={hymnSearchQuery}
+                    onChange={(e) => setHymnSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  />
+                </div>
+
+                {/* Dropdown */}
                 <select
                   value={selectedHymnForAudio?.id || ''}
                   onChange={(e) => {
@@ -1540,14 +1588,27 @@ export default function AdminPanel() {
                     setSelectedHymnForAudio(hymn);
                   }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  size="8"
                 >
                   <option value="">-- Select a hymn to link audio --</option>
-                  {hymns.filter(h => !h.hasAudio).map(hymn => (
-                    <option key={hymn.id} value={hymn.id}>
-                      {hymn.collection} #{hymn.number} - {hymn.title}
-                    </option>
-                  ))}
+                  {hymns
+                    .filter(h => !h.hasAudio)
+                    .filter(h => {
+                      if (!hymnSearchQuery) return true;
+                      const query = hymnSearchQuery.toLowerCase();
+                      return (
+                        h.title.toLowerCase().includes(query) ||
+                        h.number.toString().includes(query) ||
+                        h.collection.toLowerCase().includes(query)
+                      );
+                    })
+                    .map(hymn => (
+                      <option key={hymn.id} value={hymn.id}>
+                        {hymn.collection} #{hymn.number} - {hymn.title}
+                      </option>
+                    ))}
                 </select>
+                
                 {selectedHymnForAudio && (
                   <p className="text-sm text-gray-500 mt-2">
                     Suggested filename: <code className="bg-gray-100 px-2 py-1 rounded">{selectedHymnForAudio.collection}_{selectedHymnForAudio.number.toString().padStart(3, '0')}_{selectedHymnForAudio.title.replace(/[^a-zA-Z0-9]/g, '_')}.mp3</code>
@@ -1561,12 +1622,15 @@ export default function AdminPanel() {
                 collection={selectedHymnForAudio?.collection}
                 onUploadSuccess={(result) => {
                   console.log('Upload success:', result);
-                  // Refresh hymns data
+                  // Refresh hymns data immediately
                   loadData();
                   // Auto-close modal after 2 seconds
                   setTimeout(() => {
                     setShowAudioUploadModal(false);
                     setSelectedHymnForAudio(null);
+                    setHymnSearchQuery('');
+                    // Force another refresh to update stats
+                    loadData();
                   }, 2000);
                 }}
               />
