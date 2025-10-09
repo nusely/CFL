@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import SupabaseService from '../services/SupabaseService';
 import UserDataService from '../services/UserDataService';
 import GuestRestrictionsService from '../services/GuestRestrictionsService';
+import HymnCacheService from '../services/HymnCacheService';
 import { useAuth } from './AuthContext';
 
 // Initial state
@@ -25,7 +26,10 @@ const initialState = {
     hymnsViewed: 0,
     hymnsFavorited: 0,
     totalGuestHymns: 50
-  }
+  },
+  syncStatus: 'idle', // 'idle', 'syncing', 'synced', 'error'
+  hasUpdates: false, // Whether new hymns are available
+  cacheInfo: null, // Cache metadata
 };
 
 // Action types
@@ -44,6 +48,9 @@ const ACTIONS = {
   ADD_RECENT: 'ADD_RECENT',
   UPDATE_SETTINGS: 'UPDATE_SETTINGS',
   RELOAD_ALL_DATA: 'RELOAD_ALL_DATA',
+  SET_SYNC_STATUS: 'SET_SYNC_STATUS',
+  SET_HAS_UPDATES: 'SET_HAS_UPDATES',
+  SET_CACHE_INFO: 'SET_CACHE_INFO',
 };
 
 // Reducer
@@ -102,6 +109,15 @@ const hymnReducer = (state, action) => {
         dataSource: action.payload.source,
       };
 
+    case ACTIONS.SET_SYNC_STATUS:
+      return { ...state, syncStatus: action.payload };
+
+    case ACTIONS.SET_HAS_UPDATES:
+      return { ...state, hasUpdates: action.payload };
+
+    case ACTIONS.SET_CACHE_INFO:
+      return { ...state, cacheInfo: action.payload };
+
     default:
       return state;
   }
@@ -115,33 +131,60 @@ export const HymnProvider = ({ children }) => {
   const [state, dispatch] = useReducer(hymnReducer, initialState);
   const { user: authUser } = useAuth();
 
-  // Load initial data - Database-first approach
+  // Load initial data - OPTIMIZED with caching
   useEffect(() => {
     const loadInitialData = async () => {
       try {
-        dispatch({ type: ACTIONS.SET_LOADING, payload: true });
+        console.log('🚀 Loading initial data (OPTIMIZED with cache)...');
         
-        console.log('🚀 Loading initial data (Database-First)...');
+        // STEP 1: Try to load from cache first (INSTANT!)
+        const cacheResult = await HymnCacheService.getCachedHymns();
+        const isCacheValid = await HymnCacheService.isCacheValid();
         
-        // STEP 1: Load hymns from Supabase (prioritize database)
-        let hymns = [];
-        try {
-          console.log('🔄 Loading hymns from Supabase...');
-          const { data: supabaseHymns, error } = await SupabaseService.getHymns();
+        if (cacheResult.success && cacheResult.data && isCacheValid) {
+          // ✅ CACHE HIT - Load instantly
+          console.log(`⚡ INSTANT LOAD: Using cached hymns (${cacheResult.data.length} hymns)`);
           
-          if (supabaseHymns && supabaseHymns.length > 0) {
-            console.log(`✅ Loaded ${supabaseHymns.length} hymns from Supabase`);
-            console.log('🔍 DEBUG: First 3 hymns from Supabase:', supabaseHymns.slice(0, 3).map(h => ({
-              id: h.id,
-              title: h.title,
-              number: h.number,
-              collection: h.collection,
-              author: h.author,
-              composer: h.composer
-            })));
-            
-            // Map database fields to app format
-            hymns = supabaseHymns.map(hymn => ({
+          const { user } = await SupabaseService.getCurrentUser();
+          
+          if (user) {
+            dispatch({ type: ACTIONS.SET_USER, payload: user });
+            dispatch({ type: ACTIONS.SET_HYMNS, payload: cacheResult.data });
+          } else {
+            dispatch({ type: ACTIONS.SET_USER, payload: null });
+            const guestHymns = GuestRestrictionsService.getGuestHymns(cacheResult.data);
+            dispatch({ type: ACTIONS.SET_HYMNS, payload: guestHymns });
+          }
+          
+          dispatch({ type: ACTIONS.SET_CACHE_INFO, payload: cacheResult.metadata });
+          dispatch({ type: ACTIONS.SET_LOADING, payload: false });
+          
+          // STEP 2: Load user data in PARALLEL while syncing in background
+          const userData = await UserDataService.initializeUserData();
+          dispatch({ type: ACTIONS.SET_FAVORITES, payload: userData.favorites });
+          dispatch({ type: ACTIONS.SET_RECENT, payload: userData.recent });
+          dispatch({ type: ACTIONS.SET_SETTINGS, payload: userData.settings });
+          dispatch({ type: ACTIONS.SET_DATA_SOURCE, payload: userData.source });
+          
+          // STEP 3: Background sync (check for updates)
+          console.log('🔄 Starting background sync...');
+          dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'syncing' });
+          backgroundSync(user);
+          
+        } else {
+          // ❌ CACHE MISS - Load from Supabase (first time)
+          console.log('📡 No valid cache - Loading from Supabase...');
+          dispatch({ type: ACTIONS.SET_LOADING, payload: true });
+          
+          // Load hymns and user data in PARALLEL
+          const [hymnsResult, userResult, userData] = await Promise.all([
+            SupabaseService.getHymns(),
+            SupabaseService.getCurrentUser(),
+            UserDataService.initializeUserData(),
+          ]);
+          
+          if (hymnsResult.data && hymnsResult.data.length > 0) {
+            const hymns = hymnsResult.data.map(hymn => ({
               ...hymn,
               hasAudio: hymn.has_audio || hymn.hasAudio || false,
               audioFile: hymn.audio_file || hymn.audioFile || null,
@@ -150,57 +193,90 @@ export const HymnProvider = ({ children }) => {
               author: hymn.author || null,
               composer: hymn.composer || null,
             }));
+            
+            console.log(`✅ Loaded ${hymns.length} hymns from Supabase`);
+            
+            // Cache for next time
+            await HymnCacheService.cacheHymns(hymns);
+            
+            if (userResult.user) {
+              dispatch({ type: ACTIONS.SET_USER, payload: userResult.user });
+              dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
+            } else {
+              dispatch({ type: ACTIONS.SET_USER, payload: null });
+              const guestHymns = GuestRestrictionsService.getGuestHymns(hymns);
+              dispatch({ type: ACTIONS.SET_HYMNS, payload: guestHymns });
+            }
+            
+            dispatch({ type: ACTIONS.SET_FAVORITES, payload: userData.favorites });
+            dispatch({ type: ACTIONS.SET_RECENT, payload: userData.recent });
+            dispatch({ type: ACTIONS.SET_SETTINGS, payload: userData.settings });
+            dispatch({ type: ACTIONS.SET_DATA_SOURCE, payload: userData.source });
+            dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'synced' });
           } else {
-            console.log('⚠️ No hymns in Supabase');
-            hymns = [];
+            console.error('❌ No hymns loaded from Supabase');
+            dispatch({ type: ACTIONS.SET_HYMNS, payload: [] });
+            dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'error' });
           }
-        } catch (error) {
-          console.error('❌ Supabase error loading hymns:', error.message);
-          // Show error to user - don't fallback to local JSON with mismatched IDs
-          hymns = [];
+          
+          dispatch({ type: ACTIONS.SET_LOADING, payload: false });
         }
         
-        // STEP 2: Check if user is logged in and apply guest restrictions
-        const { user } = await SupabaseService.getCurrentUser();
-        
-        if (user) {
-          // LOGGED-IN USER: Full access to all hymns
-          console.log(`👤 Logged-in user: ${user.email}`);
-          dispatch({ type: ACTIONS.SET_USER, payload: user });
-          dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
-        } else {
-          // GUEST USER: Limited to 50 hymns
-          console.log('👤 Guest user: Limited to 50 hymns');
-          dispatch({ type: ACTIONS.SET_USER, payload: null });
-          const guestHymns = GuestRestrictionsService.getGuestHymns(hymns); // Pass Supabase hymns
-          dispatch({ type: ACTIONS.SET_HYMNS, payload: guestHymns });
-          console.log(`🎯 Guest hymns: ${guestHymns.length} hymns available`);
-        }
-        
-        // STEP 3: Load user data using UserDataService (Database-First)
-        console.log('🔄 Loading user data (favorites, recent, settings)...');
-        const userData = await UserDataService.initializeUserData();
-        
-        console.log(`✅ User data loaded from: ${userData.source}`);
-        console.log(`   - Favorites: ${userData.favorites.length}`);
-        console.log(`   - Recent: ${userData.recent.length}`);
-        
-        dispatch({ type: ACTIONS.SET_FAVORITES, payload: userData.favorites });
-        dispatch({ type: ACTIONS.SET_RECENT, payload: userData.recent });
-        dispatch({ type: ACTIONS.SET_SETTINGS, payload: userData.settings });
-        dispatch({ type: ACTIONS.SET_DATA_SOURCE, payload: userData.source });
-        
-        dispatch({ type: ACTIONS.SET_LOADING, payload: false });
         console.log('✅ Initial data load complete');
         
       } catch (error) {
         console.error('❌ Error loading initial data:', error);
         dispatch({ type: ACTIONS.SET_ERROR, payload: error.message });
-        
-        // NO FALLBACK TO LOCAL JSON - Supabase is the only source
-        console.error('❌ CRITICAL: Cannot load hymns from Supabase. App requires database connection.');
         dispatch({ type: ACTIONS.SET_HYMNS, payload: [] });
         dispatch({ type: ACTIONS.SET_LOADING, payload: false });
+        dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'error' });
+      }
+    };
+
+    // Background sync function
+    const backgroundSync = async (user) => {
+      try {
+        console.log('🔄 Background sync: Checking for updates...');
+        
+        const { data: supabaseHymns, error } = await SupabaseService.getHymns();
+        
+        if (supabaseHymns && supabaseHymns.length > 0) {
+          const hymns = supabaseHymns.map(hymn => ({
+            ...hymn,
+            hasAudio: hymn.has_audio || hymn.hasAudio || false,
+            audioFile: hymn.audio_file || hymn.audioFile || null,
+            audioUrl: hymn.audio_url || hymn.audioUrl || null,
+            hasChorus: hymn.has_chorus || hymn.hasChorus || false,
+            author: hymn.author || null,
+            composer: hymn.composer || null,
+          }));
+          
+          // Check if updates are available
+          const hasUpdates = await HymnCacheService.hasUpdatesAvailable(hymns.length);
+          
+          if (hasUpdates) {
+            console.log('🔔 New hymns detected! Updating cache...');
+            await HymnCacheService.cacheHymns(hymns);
+            
+            // Update hymns in state
+            if (user) {
+              dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
+            } else {
+              const guestHymns = GuestRestrictionsService.getGuestHymns(hymns);
+              dispatch({ type: ACTIONS.SET_HYMNS, payload: guestHymns });
+            }
+            
+            dispatch({ type: ACTIONS.SET_HAS_UPDATES, payload: true });
+            console.log('✅ Cache updated with new hymns');
+          } else {
+            console.log('✅ No updates - cache is up to date');
+          }
+          
+          dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'synced' });
+        }
+      } catch (error) {
+        console.error('❌ Background sync error:', error);
+        dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'error' });
       }
     };
 
@@ -284,7 +360,7 @@ export const HymnProvider = ({ children }) => {
     handleAuthChange();
   }, [authUser]);
 
-  // Context value with database-first actions
+  // Context value with optimized caching
   const value = {
     // State
     hymns: state.hymns,
@@ -297,6 +373,9 @@ export const HymnProvider = ({ children }) => {
     user: state.user,
     isGuest: state.isGuest,
     userStats: state.userStats,
+    syncStatus: state.syncStatus,
+    hasUpdates: state.hasUpdates,
+    cacheInfo: state.cacheInfo,
 
     // Actions - Database-first
     toggleFavorite: async (hymnId) => {
@@ -362,7 +441,9 @@ export const HymnProvider = ({ children }) => {
 
     refreshHymns: async () => {
       try {
-        console.log('🔄 Refreshing hymns from Supabase...');
+        console.log('🔄 Manual refresh: Fetching latest hymns from Supabase...');
+        dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'syncing' });
+        
         const { data: supabaseHymns, error } = await SupabaseService.getHymns();
         
         if (supabaseHymns && supabaseHymns.length > 0) {
@@ -372,15 +453,53 @@ export const HymnProvider = ({ children }) => {
             audioFile: hymn.audio_file || hymn.audioFile || null,
             audioUrl: hymn.audio_url || hymn.audioUrl || null,
             hasChorus: hymn.has_chorus || hymn.hasChorus || false,
+            author: hymn.author || null,
+            composer: hymn.composer || null,
           }));
-          dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
-          console.log(`✅ Refreshed ${hymns.length} hymns`);
-          return { success: true };
+          
+          // Update cache
+          await HymnCacheService.cacheHymns(hymns);
+          
+          // Update state based on user type
+          const { user } = await SupabaseService.getCurrentUser();
+          if (user) {
+            dispatch({ type: ACTIONS.SET_HYMNS, payload: hymns });
+          } else {
+            const guestHymns = GuestRestrictionsService.getGuestHymns(hymns);
+            dispatch({ type: ACTIONS.SET_HYMNS, payload: guestHymns });
+          }
+          
+          dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'synced' });
+          dispatch({ type: ACTIONS.SET_HAS_UPDATES, payload: false });
+          console.log(`✅ Refreshed ${hymns.length} hymns and updated cache`);
+          return { success: true, count: hymns.length };
         }
+        
+        dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'error' });
+        return { success: false, error: 'No hymns found' };
       } catch (error) {
         console.error('❌ Error refreshing hymns:', error);
+        dispatch({ type: ACTIONS.SET_SYNC_STATUS, payload: 'error' });
         return { success: false, error };
       }
+    },
+
+    clearCache: async () => {
+      try {
+        console.log('🗑️ Clearing cache...');
+        await HymnCacheService.clearCache();
+        dispatch({ type: ACTIONS.SET_CACHE_INFO, payload: null });
+        console.log('✅ Cache cleared');
+        return { success: true };
+      } catch (error) {
+        console.error('❌ Error clearing cache:', error);
+        return { success: false, error };
+      }
+    },
+
+    getCacheInfo: async () => {
+      const info = await HymnCacheService.getCacheInfo();
+      return info;
     },
 
     reloadUserData: async () => {

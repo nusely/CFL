@@ -26,10 +26,17 @@ const SignupScreen = ({ navigation }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [planType, setPlanType] = useState('individual'); // 'individual' or 'family'
+  const [familyName, setFamilyName] = useState('');
 
   const handleSignup = async () => {
     if (!firstName || !lastName || !email || !password || !confirmPassword) {
       Alert.alert('Error', 'Please fill in all fields');
+      return;
+    }
+
+    if (planType === 'family' && !familyName.trim()) {
+      Alert.alert('Error', 'Please enter a name for your family plan');
       return;
     }
 
@@ -43,15 +50,19 @@ const SignupScreen = ({ navigation }) => {
       return;
     }
 
-    const result = await signUp(email, password, firstName, lastName);
+    const result = await signUp(email, password, firstName, lastName, planType, familyName);
     
     if (result.success) {
       // Send verification email
       const verificationResult = await EmailVerificationService.sendVerificationEmail(email);
       
+      const message = planType === 'family'
+        ? `Account created successfully with Family Plan!\n\nYou can invite up to 5 family members after verification.\n\nPlease check your email to verify your account.`
+        : 'Account created successfully! Please check your email to verify your account before signing in.';
+      
       Alert.alert(
         'Success',
-        'Account created successfully! Please check your email to verify your account before signing in.',
+        message,
         [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
       );
     } else {
@@ -81,6 +92,79 @@ const SignupScreen = ({ navigation }) => {
 
           {/* Form */}
           <View style={styles.form}>
+            {/* Plan Type Selection */}
+            <View style={styles.planTypeContainer}>
+              <Text style={styles.planTypeLabel}>Choose Your Plan</Text>
+              <View style={styles.planOptions}>
+                {/* Individual Plan */}
+                <TouchableOpacity
+                  style={[
+                    styles.planOption,
+                    planType === 'individual' && styles.planOptionSelected
+                  ]}
+                  onPress={() => setPlanType('individual')}
+                >
+                  <View style={styles.planHeader}>
+                    <MaterialIcons 
+                      name="person" 
+                      size={32} 
+                      color={planType === 'individual' ? theme.colors.primary : theme.colors.textSecondary} 
+                    />
+                    <View style={styles.radioCircle}>
+                      {planType === 'individual' && <View style={styles.radioFilled} />}
+                    </View>
+                  </View>
+                  <Text style={[styles.planTitle, planType === 'individual' && styles.planTitleSelected]}>
+                    Individual
+                  </Text>
+                  <Text style={styles.planDescription}>Perfect for solo use</Text>
+                </TouchableOpacity>
+
+                {/* Family Plan */}
+                <TouchableOpacity
+                  style={[
+                    styles.planOption,
+                    planType === 'family' && styles.planOptionSelected
+                  ]}
+                  onPress={() => setPlanType('family')}
+                >
+                  <View style={styles.planHeader}>
+                    <MaterialIcons 
+                      name="people" 
+                      size={32} 
+                      color={planType === 'family' ? theme.colors.primary : theme.colors.textSecondary} 
+                    />
+                    <View style={styles.radioCircle}>
+                      {planType === 'family' && <View style={styles.radioFilled} />}
+                    </View>
+                  </View>
+                  <Text style={[styles.planTitle, planType === 'family' && styles.planTitleSelected]}>
+                    Family
+                  </Text>
+                  <Text style={styles.planDescription}>Up to 6 members</Text>
+                  <View style={styles.popularBadge}>
+                    <Text style={styles.popularText}>POPULAR</Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Family Name (only show if Family Plan selected) */}
+            {planType === 'family' && (
+              <View style={styles.inputContainer}>
+                <MaterialIcons name="home" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Family Name (e.g., The Smiths)"
+                  placeholderTextColor={theme.colors.textSecondary}
+                  value={familyName}
+                  onChangeText={setFamilyName}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                />
+              </View>
+            )}
+
             <View style={styles.inputContainer}>
               <MaterialIcons name="person" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
               <TextInput
@@ -276,6 +360,84 @@ const styles = StyleSheet.create({
   loginLinkTextBold: {
     color: theme.colors.primary,
     fontWeight: theme.typography.fontWeights.bold,
+  },
+  planTypeContainer: {
+    marginBottom: theme.spacing.lg,
+  },
+  planTypeLabel: {
+    ...theme.typography.styles.subtitle,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+    fontWeight: theme.typography.fontWeights.semibold,
+  },
+  planOptions: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+  },
+  planOption: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.spacing.md,
+    borderWidth: 2,
+    borderColor: theme.colors.border,
+    alignItems: 'center',
+    position: 'relative',
+  },
+  planOptionSelected: {
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight || '#F0F7FF',
+  },
+  planHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    width: '100%',
+    marginBottom: theme.spacing.sm,
+  },
+  radioCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioFilled: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: theme.colors.primary,
+  },
+  planTitle: {
+    ...theme.typography.styles.subtitle,
+    color: theme.colors.text,
+    fontWeight: theme.typography.fontWeights.bold,
+    marginBottom: theme.spacing.xs,
+  },
+  planTitleSelected: {
+    color: theme.colors.primary,
+  },
+  planDescription: {
+    ...theme.typography.styles.bodySmall,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+  },
+  popularBadge: {
+    position: 'absolute',
+    top: -8,
+    right: -8,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: theme.borderRadius.sm,
+  },
+  popularText: {
+    ...theme.typography.styles.caption,
+    color: theme.colors.white,
+    fontWeight: theme.typography.fontWeights.bold,
+    fontSize: 10,
   },
 });
 

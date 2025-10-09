@@ -22,6 +22,7 @@ import OthersCollectionScreen from '../screens/OthersCollectionScreen';
 import SpotifyAudioHymnsScreen from '../screens/SpotifyAudioHymnsScreen';
 import OfflineSettingsScreen from '../screens/OfflineSettingsScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
+import FamilyManagementScreen from '../screens/FamilyManagementScreen';
 import PlaylistDetailScreen from '../screens/PlaylistDetailScreen';
 
 // Import theme
@@ -286,6 +287,13 @@ const AppNavigator = () => {
           options={{
             title: 'Profile',
             headerBackTitle: 'Back',
+          }}
+        />
+        <Stack.Screen 
+          name="FamilyManagement" 
+          component={FamilyManagementScreen}
+          options={{
+            headerShown: false,
           }}
         />
         {/* Playlist Detail Screen */}

@@ -2,11 +2,19 @@ import { supabase, TABLES, SUBSCRIPTION_STATUS, INTERACTION_TYPES } from '../con
 
 class SupabaseService {
   // Authentication methods
-  async signUp(email, password, firstName, lastName, subscriptionStatus = SUBSCRIPTION_STATUS.INDIVIDUAL) {
+  async signUp(email, password, firstName, lastName, planType = 'individual', familyName = '', subscriptionStatus = SUBSCRIPTION_STATUS.INDIVIDUAL) {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+            plan_type: planType,
+            family_name: familyName,
+          },
+        },
       });
 
       if (error) throw error;

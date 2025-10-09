@@ -39,6 +39,7 @@ const SplashScreen = ({ navigation }) => {
   useEffect(() => {
     // Navigate based on authentication state once loading is complete
     if (!isLoading && !authLoading) {
+      // Minimal delay for animation smoothness (500ms instead of 1500ms)
       const timer = setTimeout(() => {
         if (user) {
           console.log('✅ User authenticated, navigating to Main');
@@ -47,7 +48,7 @@ const SplashScreen = ({ navigation }) => {
           console.log('ℹ️ No user found, navigating to Login');
           navigation.replace('Login');
         }
-      }, 1500); // Reduced from 2000ms for faster experience
+      }, 500); // Optimized: Reduced from 1500ms to 500ms for faster experience
 
       return () => clearTimeout(timer);
     }

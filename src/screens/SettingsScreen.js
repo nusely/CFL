@@ -21,7 +21,7 @@ import ClearCacheUtility from '../utils/clearAsyncStorageCache';
 
 const SettingsScreen = ({ navigation }) => {
   const { hymns, settings, updateSettings, favorites, recent, clearAllData, reloadUserData, dataSource } = useHymns();
-  const { user, isAuthenticated, signOut } = useAuth();
+  const { user, isAuthenticated, signOut, family } = useAuth();
   const [localSettings, setLocalSettings] = useState(settings);
   const [appStats, setAppStats] = useState({
     totalHymns: 0,
@@ -296,6 +296,15 @@ const SettingsScreen = ({ navigation }) => {
                 </View>
                 <MaterialIcons name="chevron-right" size={24} color={theme.colors.textSecondary} />
               </TouchableOpacity>
+
+              {/* Family Plan Button */}
+              {renderActionButton(
+                'Family Plan',
+                family ? `${family.name} • ${family.memberCount}/${family.max_members} members` : 'Invite family members to share premium access',
+                'people',
+                () => navigation.navigate('FamilyManagement'),
+                family ? '#8B5CF6' : theme.colors.primary
+              )}
             </View>
           </>
         )}

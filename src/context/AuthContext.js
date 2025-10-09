@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SupabaseService from '../services/SupabaseService';
 import UserDataService from '../services/UserDataService';
+import FamilyService from '../services/FamilyService';
 import { supabase } from '../config/supabase';
 
 const AuthContext = createContext();
@@ -10,6 +11,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
+  const [family, setFamily] = useState(null); // User's family info
 
   useEffect(() => {
     // Check for existing session on mount
@@ -49,6 +51,10 @@ export const AuthProvider = ({ children }) => {
         setUser(session.user);
         setSession(session);
         console.log('✅ Session restored from storage:', session.user.email);
+        
+        // Load family info
+        await loadFamilyInfo(session.user.id);
+        
         return;
       }
       
@@ -58,25 +64,46 @@ export const AuthProvider = ({ children }) => {
       if (currentUser && !error) {
         setUser(currentUser);
         console.log('✅ User already logged in:', currentUser.email);
+        
+        // Load family info
+        await loadFamilyInfo(currentUser.id);
       } else {
         console.log('ℹ️ No user logged in');
         setUser(null);
         setSession(null);
+        setFamily(null);
       }
     } catch (error) {
       console.error('❌ Error checking user:', error);
       setUser(null);
       setSession(null);
+      setFamily(null);
     } finally {
       setLoading(false);
     }
   };
 
-  const signUp = async (email, password, firstName, lastName) => {
+  const loadFamilyInfo = async (userId) => {
+    try {
+      const familyResult = await FamilyService.getUserFamily(userId);
+      if (familyResult.success && familyResult.data) {
+        setFamily(familyResult.data);
+        console.log('✅ Family info loaded:', familyResult.data.name);
+      } else {
+        setFamily(null);
+        console.log('ℹ️ User is not part of a family');
+      }
+    } catch (error) {
+      console.error('⚠️ Error loading family info:', error);
+      setFamily(null);
+    }
+  };
+
+  const signUp = async (email, password, firstName, lastName, planType = 'individual', familyName = '') => {
     try {
       setLoading(true);
       
-      const { data, error } = await SupabaseService.signUp(email, password, firstName, lastName);
+      const { data, error } = await SupabaseService.signUp(email, password, firstName, lastName, planType, familyName);
       
       if (error) {
         throw new Error(error.message || 'Sign up failed');
@@ -85,6 +112,22 @@ export const AuthProvider = ({ children }) => {
       if (data.user) {
         setUser(data.user);
         console.log('✅ User signed up:', data.user.email);
+        
+        // If family plan, create family group
+        if (planType === 'family') {
+          const familyResult = await FamilyService.createFamily(
+            data.user.id,
+            familyName || `${firstName}'s Family`
+          );
+          
+          if (familyResult.success) {
+            console.log('✅ Family created:', familyResult.data.name);
+            setFamily(familyResult.data);
+          } else {
+            console.error('⚠️ Failed to create family:', familyResult.error);
+            // Don't fail signup if family creation fails
+          }
+        }
         
         // Store session info
         await AsyncStorage.setItem('user_email', email);
@@ -115,6 +158,9 @@ export const AuthProvider = ({ children }) => {
         // Auth state listener will handle setting user and session
         console.log('✅ User signed in:', data.user.email);
         
+        // Load family info
+        await loadFamilyInfo(data.user.id);
+        
         // Store session info
         await AsyncStorage.setItem('user_email', email);
         
@@ -142,6 +188,7 @@ export const AuthProvider = ({ children }) => {
       
       setUser(null);
       setSession(null);
+      setFamily(null); // Clear family info
       
       // Clear stored session info
       await AsyncStorage.removeItem('user_email');
@@ -166,6 +213,8 @@ export const AuthProvider = ({ children }) => {
     session,
     loading,
     isAuthenticated: !!user,
+    family, // Family membership info
+    loadFamilyInfo, // Function to reload family info
     signUp,
     signIn,
     signOut,
