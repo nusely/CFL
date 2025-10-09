@@ -42,7 +42,17 @@ export const AuthProvider = ({ children }) => {
     try {
       setLoading(true);
       
-      // Check if user is already logged in
+      // First check for existing session in storage
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (session && !sessionError) {
+        setUser(session.user);
+        setSession(session);
+        console.log('✅ Session restored from storage:', session.user.email);
+        return;
+      }
+      
+      // If no session, try to get current user
       const { user: currentUser, error } = await SupabaseService.getCurrentUser();
       
       if (currentUser && !error) {
@@ -50,9 +60,13 @@ export const AuthProvider = ({ children }) => {
         console.log('✅ User already logged in:', currentUser.email);
       } else {
         console.log('ℹ️ No user logged in');
+        setUser(null);
+        setSession(null);
       }
     } catch (error) {
-      console.error('Error checking user:', error);
+      console.error('❌ Error checking user:', error);
+      setUser(null);
+      setSession(null);
     } finally {
       setLoading(false);
     }

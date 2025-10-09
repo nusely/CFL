@@ -24,7 +24,7 @@ const SplashScreen = ({ navigation }) => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 1000,
+        duration: 800,
         useNativeDriver: true,
       }),
       Animated.spring(scaleAnim, {
@@ -34,35 +34,24 @@ const SplashScreen = ({ navigation }) => {
         useNativeDriver: true,
       }),
     ]).start();
-
-    // Navigate based on authentication state
-    const timer = setTimeout(() => {
-      if (!isLoading && !authLoading) {
-        if (user) {
-          // User is logged in, go to main app
-          navigation.replace('Main');
-        } else {
-          // User is not logged in, go to login
-          navigation.replace('Login');
-        }
-      }
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, [isLoading, authLoading, user]);
+  }, []);
 
   useEffect(() => {
+    // Navigate based on authentication state once loading is complete
     if (!isLoading && !authLoading) {
       const timer = setTimeout(() => {
         if (user) {
+          console.log('✅ User authenticated, navigating to Main');
           navigation.replace('Main');
         } else {
+          console.log('ℹ️ No user found, navigating to Login');
           navigation.replace('Login');
         }
-      }, 500);
+      }, 1500); // Reduced from 2000ms for faster experience
+
       return () => clearTimeout(timer);
     }
-  }, [isLoading, authLoading, user]);
+  }, [isLoading, authLoading, user, navigation]);
 
   return (
     <View style={styles.container}>

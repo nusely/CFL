@@ -1,12 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Your Supabase project credentials
 const supabaseUrl = 'https://afqdelwszavqcrzxdbvp.supabase.co';
 const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFmcWRlbHdzemF2cWNyenhkYnZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk3NDEyNDEsImV4cCI6MjA3NTMxNzI0MX0.LrS06OAaC5EW9STkuMrgggn1lkkWKa8RlNvWfzqmykE';
 
-// Create Supabase client
+// Create Supabase client with AsyncStorage for React Native
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
+    // Use AsyncStorage for session persistence in React Native
+    storage: AsyncStorage,
     // Enable automatic token refresh
     autoRefreshToken: true,
     // Persist session in AsyncStorage

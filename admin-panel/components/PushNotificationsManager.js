@@ -95,25 +95,53 @@ const PushNotificationsManager = ({ isOpen, onClose }) => {
   };
 
   const handleSendCampaign = async (campaignId) => {
-    if (!confirm('Are you sure you want to send this notification to all users?')) return;
+    const campaign = campaigns.find(c => c.id === campaignId);
+    if (!confirm(`Are you sure you want to send "${campaign?.title}" to all targeted users? This action cannot be undone.`)) {
+      return;
+    }
 
     try {
-      // Update campaign status to 'sent'
-      const { error: updateError } = await supabase
-        .from('notification_campaigns')
-        .update({ status: 'sent' })
-        .eq('id', campaignId);
+      // Get the current session token
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        alert('Session expired. Please log in again.');
+        return;
+      }
 
-      if (updateError) throw updateError;
+      // Show loading state
+      alert('Sending notification... This may take a moment for large audiences.');
 
-      // Here you would integrate with Expo Push API
-      // For now, we'll just simulate the sending
-      alert('Notification sent successfully! (This is a demo - integrate with Expo Push API for real sending)');
+      // Call the secure API endpoint
+      const response = await fetch('/api/send-notification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ campaignId }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to send notification');
+      }
+
+      // Show success with details
+      alert(
+        `✅ Notification Sent Successfully!\n\n` +
+        `Campaign: ${result.campaign.title}\n` +
+        `Total Recipients: ${result.results.total}\n` +
+        `Successfully Sent: ${result.results.sent}\n` +
+        `Failed: ${result.results.failed}\n` +
+        `Success Rate: ${result.results.successRate}`
+      );
       
       await loadCampaigns();
     } catch (error) {
       console.error('Error sending campaign:', error);
-      alert('Failed to send notification: ' + error.message);
+      alert(`❌ Failed to send notification:\n${error.message}\n\nPlease check the console for details.`);
     }
   };
 

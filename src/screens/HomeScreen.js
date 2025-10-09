@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -36,34 +36,16 @@ const HomeScreen = ({ navigation, route }) => {
   const { getCollections, getCollectionColor, getAnnouncements } = useServices();
   
   const [refreshing, setRefreshing] = useState(false);
-  const [stats, setStats] = useState({
-    totalHymns: 0,
-    lisHymns: 0,
-    tabHymns: 0,
-    audioHymns: 0,
-    favoritesCount: 0,
-    recentCount: 0,
-  });
 
-  // Calculate stats
-  useEffect(() => {
-    // Use hymns from Supabase (context) instead of local JSON
+  // Memoize stats calculation to avoid re-filtering on every render
+  const stats = useMemo(() => {
     const lisHymns = hymns.filter(h => h.collection === 'LIS');
     const tabHymns = hymns.filter(h => h.collection === 'TAB');
     const hymnBHymns = hymns.filter(h => h.collection === 'HYMN B' || h.collection === 'HYMN_B');
     const othersHymns = hymns.filter(h => h.collection === 'OTHERS' || h.collection === 'Others');
     const audioHymns = hymns.filter(hymn => hymn.hasAudio || hymn.has_audio);
     
-    console.log('📊 Stats calculated from Supabase data:', {
-      total: hymns.length,
-      lis: lisHymns.length,
-      tab: tabHymns.length,
-      hymnB: hymnBHymns.length,
-      others: othersHymns.length,
-      audio: audioHymns.length
-    });
-    
-    setStats({
+    return {
       totalHymns: hymns.length,
       lisHymns: lisHymns.length,
       tabHymns: tabHymns.length,
@@ -72,13 +54,13 @@ const HomeScreen = ({ navigation, route }) => {
       audioHymns: audioHymns.length,
       favoritesCount: favorites.length,
       recentCount: recent.length,
-    });
+    };
   }, [hymns, favorites, recent]);
 
   // Removed automatic sync - it causes too many issues
   // Users can manually sync from Settings if needed
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await refreshHymns();
@@ -88,17 +70,17 @@ const HomeScreen = ({ navigation, route }) => {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [refreshHymns]);
 
-  // Get recent hymns (limit to 3)
-  const getRecentHymns = () => {
+  // Memoize recent hymns (limit to 3)
+  const recentHymns = useMemo(() => {
     return recent.slice(0, 3).map(id => hymns.find(hymn => hymn.id === id)).filter(Boolean);
-  };
+  }, [recent, hymns]);
 
-  // Get favorite hymns (limit to 3)
-  const getFavoriteHymns = () => {
+  // Memoize favorite hymns (limit to 3)
+  const favoriteHymns = useMemo(() => {
     return favorites.slice(0, 3).map(id => hymns.find(hymn => hymn.id === id)).filter(Boolean);
-  };
+  }, [favorites, hymns]);
 
   // Get popular hymns (limit to 3)
   const getPopularHymns = () => {

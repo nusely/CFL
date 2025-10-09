@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -15,16 +15,24 @@ import { useHymns } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 
+const ITEM_HEIGHT = 240;
+
 const OthersCollectionScreen = ({ navigation }) => {
   const { hymns, favorites, isLoading, refreshHymns } = useHymns();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filter hymns for OTHERS collection
-  const othersHymns = hymns.filter(hymn => 
-    hymn.collection === 'OTHERS' || hymn.collection === 'Others'
-  );
+  // Filter and sort hymns for OTHERS collection
+  const othersHymns = useMemo(() => {
+    return hymns
+      .filter(hymn => hymn.collection === 'OTHERS' || hymn.collection === 'Others')
+      .sort((a, b) => {
+        const numA = parseInt(a.number) || 0;
+        const numB = parseInt(b.number) || 0;
+        return numA - numB;
+      });
+  }, [hymns]);
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await refreshHymns();
@@ -33,15 +41,23 @@ const OthersCollectionScreen = ({ navigation }) => {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [refreshHymns]);
 
-  const renderHymn = ({ item }) => (
+  const renderHymn = useCallback(({ item }) => (
     <HymnCard
       hymn={item}
       onPress={() => navigation.navigate('HymnDetail', { hymn: item })}
       isFavorite={favorites.includes(item.id)}
     />
-  );
+  ), [navigation, favorites]);
+
+  const getItemLayout = useCallback((data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  }), []);
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderHeader = () => (
     <ImageBackground 
@@ -77,7 +93,8 @@ const OthersCollectionScreen = ({ navigation }) => {
       <FlatList
         data={othersHymns}
         renderItem={renderHymn}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={keyExtractor}
+        getItemLayout={getItemLayout}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
         refreshControl={
@@ -90,6 +107,11 @@ const OthersCollectionScreen = ({ navigation }) => {
         }
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        updateCellsBatchingPeriod={50}
+        initialNumToRender={10}
+        windowSize={5}
       />
     </SafeAreaView>
   );

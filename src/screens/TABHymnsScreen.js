@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,36 +16,45 @@ import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 // Data now comes from Supabase via useHymns() context
 
-const TABHymnsScreen = ({ navigation }) => {
-  const { hymns: allHymns, favorites, recent, isLoading } = useHymns();
-  const [refreshing, setRefreshing] = useState(false);
-  const [hymns, setHymns] = useState([]);
+const ITEM_HEIGHT = 240;
 
-  useEffect(() => {
-    loadHymns();
+const TABHymnsScreen = ({ navigation }) => {
+  const { hymns: allHymns, favorites, isLoading } = useHymns();
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Memoize filtered hymns and sort by number
+  const hymns = useMemo(() => {
+    return allHymns
+      .filter(h => h.collection === 'TAB')
+      .sort((a, b) => {
+        const numA = parseInt(a.number) || 0;
+        const numB = parseInt(b.number) || 0;
+        return numA - numB;
+      });
   }, [allHymns]);
 
-  const loadHymns = () => {
-    // Filter TAB hymns from Supabase data
-    const tabHymns = allHymns.filter(h => h.collection === 'TAB');
-    setHymns(tabHymns);
-  };
-
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    loadHymns();
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
-  };
+  }, []);
 
-  const renderHymn = ({ item }) => (
+  const renderHymn = useCallback(({ item }) => (
     <HymnCard
       hymn={item}
       onPress={() => navigation.navigate('HymnDetail', { hymn: item })}
       isFavorite={favorites.includes(item.id)}
     />
-  );
+  ), [navigation, favorites]);
+
+  const getItemLayout = useCallback((data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  }), []);
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderHeader = () => (
     <ImageBackground 
@@ -81,7 +90,8 @@ const TABHymnsScreen = ({ navigation }) => {
       <FlatList
         data={hymns}
         renderItem={renderHymn}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={keyExtractor}
+        getItemLayout={getItemLayout}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
         refreshControl={
@@ -94,6 +104,11 @@ const TABHymnsScreen = ({ navigation }) => {
         }
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        updateCellsBatchingPeriod={50}
+        initialNumToRender={10}
+        windowSize={5}
       />
     </SafeAreaView>
   );

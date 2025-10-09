@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,16 +16,24 @@ import HymnCard from '../components/HymnCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import FadeInView from '../components/FadeInView';
 
+const ITEM_HEIGHT = 240;
+
 const HymnBCollectionScreen = ({ navigation }) => {
   const { hymns, isLoading, refreshHymns } = useHymns();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filter hymns for HYMN B collection
-  const hymnBHymns = hymns.filter(hymn => 
-    hymn.collection === 'HYMN B' || hymn.collection === 'HYMN_B'
-  );
+  // Filter and sort hymns for HYMN B collection
+  const hymnBHymns = useMemo(() => {
+    return hymns
+      .filter(hymn => hymn.collection === 'HYMN B' || hymn.collection === 'HYMN_B')
+      .sort((a, b) => {
+        const numA = parseInt(a.number) || 0;
+        const numB = parseInt(b.number) || 0;
+        return numA - numB;
+      });
+  }, [hymns]);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await refreshHymns();
@@ -34,16 +42,24 @@ const HymnBCollectionScreen = ({ navigation }) => {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [refreshHymns]);
 
-  const renderHymn = ({ item }) => (
+  const renderHymn = useCallback(({ item }) => (
     <FadeInView>
       <HymnCard
         hymn={item}
         onPress={() => navigation.navigate('HymnDetail', { hymn: item })}
       />
     </FadeInView>
-  );
+  ), [navigation]);
+
+  const getItemLayout = useCallback((data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  }), []);
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
@@ -89,7 +105,7 @@ const HymnBCollectionScreen = ({ navigation }) => {
       <FlatList
         data={hymnBHymns}
         renderItem={renderHymn}
-        keyExtractor={(item) => `hymn-b-${item.id}`}
+        keyExtractor={keyExtractor}
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={[
@@ -106,6 +122,11 @@ const HymnBCollectionScreen = ({ navigation }) => {
           />
         }
         ListEmptyComponent={renderEmptyState}
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        updateCellsBatchingPeriod={50}
+        initialNumToRender={10}
+        windowSize={5}
       />
     </SafeAreaView>
   );

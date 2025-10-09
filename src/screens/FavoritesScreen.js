@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,8 @@ import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 import SectionHeader from '../components/SectionHeader';
 
+const ITEM_HEIGHT = 240;
+
 const FavoritesScreen = ({ navigation }) => {
   const { 
     hymns, 
@@ -23,34 +25,35 @@ const FavoritesScreen = ({ navigation }) => {
   } = useHymns();
   
   const [refreshing, setRefreshing] = useState(false);
-  const [favoriteHymns, setFavoriteHymns] = useState([]);
 
-  useEffect(() => {
-    loadFavorites();
+  // Memoize favorite hymns list
+  const favoriteHymns = useMemo(() => {
+    return hymns.filter(hymn => favorites.includes(hymn.id));
   }, [favorites, hymns]);
 
-  const loadFavorites = () => {
-    // Get hymns that are in favorites array
-    const favoriteHymnsList = hymns.filter(hymn => favorites.includes(hymn.id));
-    setFavoriteHymns(favoriteHymnsList);
-  };
-
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    loadFavorites();
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
-  };
+  }, []);
 
-  const renderFavoriteHymn = ({ item }) => (
+  const renderFavoriteHymn = useCallback(({ item }) => (
     <HymnCard
       hymn={item}
       onPress={() => {
         navigation.navigate('HymnDetail', { hymn: item });
       }}
     />
-  );
+  ), [navigation]);
+
+  const getItemLayout = useCallback((data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  }), []);
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
@@ -76,7 +79,8 @@ const FavoritesScreen = ({ navigation }) => {
       <FlatList
         data={favoriteHymns}
         renderItem={renderFavoriteHymn}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={keyExtractor}
+        getItemLayout={getItemLayout}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
         contentContainerStyle={styles.listContainer}
@@ -89,6 +93,11 @@ const FavoritesScreen = ({ navigation }) => {
             tintColor={theme.colors.primary}
           />
         }
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        updateCellsBatchingPeriod={50}
+        initialNumToRender={10}
+        windowSize={5}
       />
     </SafeAreaView>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,36 +16,50 @@ import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 // Data now comes from Supabase via useHymns() context
 
+// Approximate height of HymnCard for performance optimization
+const ITEM_HEIGHT = 240;
+
 const LISHymnsScreen = ({ navigation }) => {
   const { hymns: allHymns, favorites, recent, isLoading } = useHymns();
   const [refreshing, setRefreshing] = useState(false);
-  const [hymns, setHymns] = useState([]);
 
-  useEffect(() => {
-    loadHymns();
+  // Memoize filtered hymns and sort by number
+  const hymns = useMemo(() => {
+    return allHymns
+      .filter(h => h.collection === 'LIS')
+      .sort((a, b) => {
+        const numA = parseInt(a.number) || 0;
+        const numB = parseInt(b.number) || 0;
+        return numA - numB;
+      });
   }, [allHymns]);
 
-  const loadHymns = () => {
-    // Filter LIS hymns from Supabase data
-    const lisHymns = allHymns.filter(h => h.collection === 'LIS');
-    setHymns(lisHymns);
-  };
-
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    loadHymns();
+    // Force re-render by toggling state
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
-  };
+  }, []);
 
-  const renderHymn = ({ item }) => (
+  // Memoize render function to prevent unnecessary re-renders
+  const renderHymn = useCallback(({ item }) => (
     <HymnCard
       hymn={item}
       onPress={() => navigation.navigate('HymnDetail', { hymn: item })}
       isFavorite={favorites.includes(item.id)}
     />
-  );
+  ), [navigation, favorites]);
+
+  // Optimize FlatList item layout calculation
+  const getItemLayout = useCallback((data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  }), []);
+
+  // Memoize key extractor
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderHeader = () => (
     <ImageBackground 
@@ -81,7 +95,8 @@ const LISHymnsScreen = ({ navigation }) => {
       <FlatList
         data={hymns}
         renderItem={renderHymn}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={keyExtractor}
+        getItemLayout={getItemLayout}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
         refreshControl={
@@ -94,6 +109,12 @@ const LISHymnsScreen = ({ navigation }) => {
         }
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
+        // Performance optimizations
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        updateCellsBatchingPeriod={50}
+        initialNumToRender={10}
+        windowSize={5}
       />
     </SafeAreaView>
   );
