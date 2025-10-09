@@ -52,21 +52,33 @@ export default function Login() {
         <title>Login - CFL Hymnal Admin</title>
       </Head>
       
-      <div className="min-h-screen bg-gradient-to-br from-coral-50 to-pink-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md">
+      <div 
+        className="min-h-screen flex items-center justify-center p-4 relative"
+        style={{
+          backgroundImage: 'url(/images/1406318.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      >
+        {/* Dark overlay for better readability */}
+        <div className="absolute inset-0 bg-black/40"></div>
+        
+        {/* Content */}
+        <div className="w-full max-w-md relative z-10">
           {/* Logo and Title */}
           <div className="text-center mb-8">
             <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 bg-coral-600 rounded-full flex items-center justify-center">
+              <div className="w-16 h-16 bg-coral-600 rounded-full flex items-center justify-center shadow-lg">
                 <Music className="h-8 w-8 text-white" />
               </div>
             </div>
-            <h1 className="text-3xl font-bold text-gray-900">CFL Hymnal Admin</h1>
-            <p className="text-gray-600 mt-2">Sign in to access your admin panel</p>
+            <h1 className="text-3xl font-bold text-white drop-shadow-lg">CFL Hymnal Admin</h1>
+            <p className="text-gray-100 mt-2 drop-shadow">Sign in to access your admin panel</p>
           </div>
 
           {/* Login Form */}
-          <div className="bg-white rounded-lg shadow-xl p-8">
+          <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-2xl p-8">
             <form onSubmit={handleLogin}>
               {error && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -120,7 +132,7 @@ export default function Login() {
             </form>
           </div>
 
-          <p className="text-center text-sm text-gray-500 mt-6">
+          <p className="text-center text-sm text-gray-200 mt-6 drop-shadow">
             © 2025 CFL Hymnal. All rights reserved.
           </p>
         </div>

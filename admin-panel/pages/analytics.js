@@ -24,7 +24,8 @@ import {
   Calendar,
   FileDown,
   RefreshCw,
-  Filter
+  Filter,
+  ArrowLeft
 } from 'lucide-react';
 
 // Register ChartJS components
@@ -46,6 +47,7 @@ export default function Analytics() {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   
   // Date filter state
   const [dateRange, setDateRange] = useState('7days');
@@ -75,6 +77,12 @@ export default function Analytics() {
       router.push('/login');
     } else {
       setCurrentUser(JSON.parse(session));
+    }
+    
+    // Check dark mode preference - matching the main dashboard key
+    const darkModePref = localStorage.getItem('cfl_admin_theme');
+    if (darkModePref === 'dark') {
+      setIsDarkMode(true);
     }
   }, [router]);
 
@@ -287,24 +295,24 @@ export default function Analytics() {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-coral-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <p className={`mt-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>Loading...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={`min-h-screen transition-colors duration-200 ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
+      <div className={`border-b transition-colors duration-200 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Analytics Dashboard</h1>
-              <p className="text-gray-500">Real-time insights and performance metrics</p>
+              <h1 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Dashboard</h1>
+              <p className={isDarkMode ? 'text-gray-400' : 'text-gray-500'}>Real-time insights and performance metrics</p>
             </div>
             <div className="flex items-center gap-3">
               {/* Auto-refresh toggle */}
@@ -313,6 +321,8 @@ export default function Analytics() {
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
                   autoRefresh
                     ? 'bg-coral-50 border-coral-500 text-coral-700'
+                    : isDarkMode
+                    ? 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700'
                     : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
                 }`}
               >
@@ -331,10 +341,19 @@ export default function Analytics() {
               
               {/* Back button */}
               <button
-                onClick={() => router.push('/')}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                onClick={() => router.back()}
+                className={`flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors ${isDarkMode ? 'border-gray-600 hover:bg-gray-700 text-white' : 'border-gray-300 hover:bg-gray-50 text-gray-700'}`}
               >
-                Back to Dashboard
+                <ArrowLeft className="w-4 h-4" />
+                Back
+              </button>
+              
+              {/* Back to Dashboard button */}
+              <button
+                onClick={() => router.push('/')}
+                className={`px-4 py-2 border rounded-lg transition-colors ${isDarkMode ? 'border-gray-600 hover:bg-gray-700 text-white' : 'border-gray-300 hover:bg-gray-50 text-gray-700'}`}
+              >
+                Dashboard
               </button>
             </div>
           </div>
@@ -344,15 +363,15 @@ export default function Analytics() {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Date Range Filter */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
+        <div className={`rounded-lg shadow p-6 mb-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
           <div className="flex items-center gap-4 flex-wrap">
-            <Filter className="w-5 h-5 text-gray-500" />
-            <span className="font-medium text-gray-700">Time Period:</span>
+            <Filter className={`w-5 h-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`} />
+            <span className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Time Period:</span>
             
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+              className={`px-4 py-2 border rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
             >
               <option value="24hours">Last 24 Hours</option>
               <option value="7days">Last 7 Days</option>
@@ -367,14 +386,14 @@ export default function Analytics() {
                   type="date"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  className={`px-4 py-2 border rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                 />
-                <span className="text-gray-500">to</span>
+                <span className={isDarkMode ? 'text-gray-400' : 'text-gray-500'}>to</span>
                 <input
                   type="date"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent"
+                  className={`px-4 py-2 border rounded-lg focus:ring-2 focus:ring-coral-500 focus:border-transparent ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                 />
               </>
             )}
@@ -391,89 +410,89 @@ export default function Analytics() {
         {loading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-coral-500 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading analytics...</p>
+            <p className={`mt-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>Loading analytics...</p>
           </div>
         ) : (
           <>
             {/* Summary Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-500 text-sm">Total Users</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalUsers}</p>
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Users</p>
+                    <p className={`text-3xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{stats.totalUsers}</p>
                     <p className="text-sm text-green-600 mt-2">↑ {stats.activeUsers} active</p>
                   </div>
-                  <div className="bg-coral-100 p-3 rounded-full">
+                  <div className={`p-3 rounded-full ${isDarkMode ? 'bg-coral-900' : 'bg-coral-100'}`}>
                     <Users className="w-6 h-6 text-coral-600" />
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-500 text-sm">Total Plays</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalPlays.toLocaleString()}</p>
-                    <p className="text-sm text-gray-500 mt-2">Audio playbacks</p>
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Plays</p>
+                    <p className={`text-3xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{stats.totalPlays.toLocaleString()}</p>
+                    <p className={`text-sm mt-2 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Audio playbacks</p>
                   </div>
-                  <div className="bg-blue-100 p-3 rounded-full">
+                  <div className={`p-3 rounded-full ${isDarkMode ? 'bg-blue-900' : 'bg-blue-100'}`}>
                     <Music className="w-6 h-6 text-blue-600" />
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-500 text-sm">Total Downloads</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalDownloads.toLocaleString()}</p>
-                    <p className="text-sm text-gray-500 mt-2">Audio files</p>
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Downloads</p>
+                    <p className={`text-3xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{stats.totalDownloads.toLocaleString()}</p>
+                    <p className={`text-sm mt-2 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Audio files</p>
                   </div>
-                  <div className="bg-green-100 p-3 rounded-full">
+                  <div className={`p-3 rounded-full ${isDarkMode ? 'bg-green-900' : 'bg-green-100'}`}>
                     <Download className="w-6 h-6 text-green-600" />
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-500 text-sm">Total Hymns</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalHymns}</p>
-                    <p className="text-sm text-gray-500 mt-2">{stats.hymnsWithAudio} with audio</p>
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Hymns</p>
+                    <p className={`text-3xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{stats.totalHymns}</p>
+                    <p className={`text-sm mt-2 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{stats.hymnsWithAudio} with audio</p>
                   </div>
-                  <div className="bg-purple-100 p-3 rounded-full">
+                  <div className={`p-3 rounded-full ${isDarkMode ? 'bg-purple-900' : 'bg-purple-100'}`}>
                     <Music className="w-6 h-6 text-purple-600" />
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-500 text-sm">Audio Coverage</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Audio Coverage</p>
+                    <p className={`text-3xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                       {stats.totalHymns > 0 ? Math.round((stats.hymnsWithAudio / stats.totalHymns) * 100) : 0}%
                     </p>
-                    <p className="text-sm text-gray-500 mt-2">Hymns with audio</p>
+                    <p className={`text-sm mt-2 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Hymns with audio</p>
                   </div>
-                  <div className="bg-yellow-100 p-3 rounded-full">
+                  <div className={`p-3 rounded-full ${isDarkMode ? 'bg-yellow-900' : 'bg-yellow-100'}`}>
                     <TrendingUp className="w-6 h-6 text-yellow-600" />
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-500 text-sm">Avg. Plays per Hymn</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Avg. Plays per Hymn</p>
+                    <p className={`text-3xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                       {stats.hymnsWithAudio > 0 ? Math.round(stats.totalPlays / stats.hymnsWithAudio) : 0}
                     </p>
-                    <p className="text-sm text-gray-500 mt-2">For audio hymns</p>
+                    <p className={`text-sm mt-2 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>For audio hymns</p>
                   </div>
-                  <div className="bg-indigo-100 p-3 rounded-full">
+                  <div className={`p-3 rounded-full ${isDarkMode ? 'bg-indigo-900' : 'bg-indigo-100'}`}>
                     <Calendar className="w-6 h-6 text-indigo-600" />
                   </div>
                 </div>
@@ -483,16 +502,16 @@ export default function Analytics() {
             {/* Charts Row 1 */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
               {/* User Growth Chart */}
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">User Growth</h3>
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>User Growth</h3>
                 <div className="h-80">
                   <Line data={userGrowthChartData} options={chartOptions} />
                 </div>
               </div>
 
               {/* Daily Activity Chart */}
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Daily Activity</h3>
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Daily Activity</h3>
                 <div className="h-80">
                   <Bar data={dailyActivityChartData} options={chartOptions} />
                 </div>
@@ -502,26 +521,26 @@ export default function Analytics() {
             {/* Charts Row 2 */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
               {/* Collection Distribution */}
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Hymns by Collection</h3>
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Hymns by Collection</h3>
                 <div className="h-80">
                   <Doughnut data={collectionChartData} options={chartOptions} />
                 </div>
               </div>
 
               {/* Most Played Hymns */}
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Top 10 Most Played Hymns</h3>
+              <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Top 10 Most Played Hymns</h3>
                 <div className="space-y-3 max-h-80 overflow-y-auto">
                   {mostPlayedHymns.map((hymn, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div key={index} className={`flex items-center justify-between p-3 rounded-lg ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="flex items-center justify-center w-8 h-8 rounded-full bg-coral-100 text-coral-700 font-bold text-sm">
+                        <span className={`flex items-center justify-center w-8 h-8 rounded-full font-bold text-sm ${isDarkMode ? 'bg-coral-900 text-coral-300' : 'bg-coral-100 text-coral-700'}`}>
                           {index + 1}
                         </span>
                         <div>
-                          <p className="font-medium text-gray-900">{hymn.title}</p>
-                          <p className="text-sm text-gray-500">{hymn.collection}</p>
+                          <p className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{hymn.title}</p>
+                          <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{hymn.collection}</p>
                         </div>
                       </div>
                       <span className="text-lg font-bold text-coral-600">{hymn.play_count}</span>
@@ -532,33 +551,33 @@ export default function Analytics() {
             </div>
 
             {/* Most Active Users */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Most Active Users</h3>
+            <div className={`rounded-lg shadow p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+              <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Most Active Users</h3>
               <div className="overflow-x-auto">
                 <table className="min-w-full">
                   <thead>
-                    <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Rank</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Email</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Total Actions</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Plays</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Downloads</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Favorites</th>
+                    <tr className={`border-b ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+                      <th className={`text-left py-3 px-4 text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Rank</th>
+                      <th className={`text-left py-3 px-4 text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Email</th>
+                      <th className={`text-left py-3 px-4 text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Actions</th>
+                      <th className={`text-left py-3 px-4 text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Plays</th>
+                      <th className={`text-left py-3 px-4 text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Downloads</th>
+                      <th className={`text-left py-3 px-4 text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Favorites</th>
                     </tr>
                   </thead>
                   <tbody>
                     {mostActiveUsers.map((user, index) => (
-                      <tr key={index} className="border-b border-gray-100 hover:bg-gray-50">
+                      <tr key={index} className={`border-b ${isDarkMode ? 'border-gray-700 hover:bg-gray-750' : 'border-gray-100 hover:bg-gray-50'}`}>
                         <td className="py-3 px-4">
-                          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-coral-100 text-coral-700 font-bold text-sm">
+                          <span className={`flex items-center justify-center w-8 h-8 rounded-full font-bold text-sm ${isDarkMode ? 'bg-coral-900 text-coral-300' : 'bg-coral-100 text-coral-700'}`}>
                             {index + 1}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-medium text-gray-900">{user.email}</td>
-                        <td className="py-3 px-4 text-gray-700 font-semibold">{user.total_actions}</td>
-                        <td className="py-3 px-4 text-gray-600">{user.plays || 0}</td>
-                        <td className="py-3 px-4 text-gray-600">{user.downloads || 0}</td>
-                        <td className="py-3 px-4 text-gray-600">{user.favorites || 0}</td>
+                        <td className={`py-3 px-4 font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{user.email}</td>
+                        <td className={`py-3 px-4 font-semibold ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>{user.total_actions}</td>
+                        <td className={`py-3 px-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>{user.plays || 0}</td>
+                        <td className={`py-3 px-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>{user.downloads || 0}</td>
+                        <td className={`py-3 px-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>{user.favorites || 0}</td>
                       </tr>
                     ))}
                   </tbody>
