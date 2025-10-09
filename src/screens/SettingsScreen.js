@@ -10,15 +10,17 @@ import {
   ScrollView,
   Linking,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '../styles/theme';
-import { clearAllData } from '../utils/storage';
-import { getAllHymns, getHymnsByCollection } from '../data';
+// Data now comes from Supabase via useHymns() context
+import ClearCacheUtility from '../utils/clearAsyncStorageCache';
 
 const SettingsScreen = ({ navigation }) => {
-  const { settings, updateAppSettings, favorites, recent } = useHymn();
+  const { hymns, settings, updateSettings, favorites, recent, clearAllData, reloadUserData, dataSource } = useHymns();
   const { user, isAuthenticated, signOut } = useAuth();
   const [localSettings, setLocalSettings] = useState(settings);
   const [appStats, setAppStats] = useState({
@@ -33,26 +35,25 @@ const SettingsScreen = ({ navigation }) => {
   useEffect(() => {
     setLocalSettings(settings);
     
-    // Calculate app statistics
-    const allHymns = getAllHymns();
-    const lisHymns = getHymnsByCollection('LIS');
-    const tabHymns = getHymnsByCollection('TAB');
-    const othersHymns = getHymnsByCollection('Others');
+    // Calculate app statistics from Supabase data
+    const lisHymns = hymns.filter(h => h.collection === 'LIS');
+    const tabHymns = hymns.filter(h => h.collection === 'TAB');
+    const othersHymns = hymns.filter(h => h.collection === 'OTHERS' || h.collection === 'Others');
     
     setAppStats({
-      totalHymns: allHymns.length,
+      totalHymns: hymns.length,
       lisHymns: lisHymns.length,
       tabHymns: tabHymns.length,
       othersHymns: othersHymns.length,
       favoritesCount: favorites.length,
       recentCount: recent.length,
     });
-  }, [settings, favorites, recent]);
+  }, [settings, favorites, recent, hymns]);
 
   const handleSettingChange = async (key, value) => {
     const newSettings = { ...localSettings, [key]: value };
     setLocalSettings(newSettings);
-    await updateAppSettings(newSettings);
+    await updateSettings(newSettings);
   };
 
   const handleSignOut = () => {
@@ -85,21 +86,111 @@ const SettingsScreen = ({ navigation }) => {
   const handleClearData = () => {
     Alert.alert(
       'Clear All Data',
-      'This will remove all your favorites, recent hymns, and settings. This action cannot be undone.',
+      isAuthenticated 
+        ? 'This will clear your data from this device. Database data will remain safe.'
+        : 'This will remove all your favorites, recent hymns, and settings from this device.',
       [
         {
           text: 'Cancel',
           style: 'cancel',
         },
         {
-          text: 'Clear',
+          text: 'Clear All Data',
           style: 'destructive',
           onPress: async () => {
-            const success = await clearAllData();
-            if (success) {
-              Alert.alert('Success', 'All data has been cleared');
-            } else {
-              Alert.alert('Error', 'Failed to clear data');
+            try {
+              await clearAllData();
+              Alert.alert('Success', 'All data cleared successfully');
+            } catch (error) {
+              console.error('Clear data error:', error);
+              Alert.alert('Error', 'Failed to clear data: ' + error.message);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleClearCache = () => {
+    Alert.alert(
+      'Clear App Cache',
+      'This will clear all cached data including recent searches, search suggestions, and temporary app data. This is useful after database updates.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Clear Cache',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await ClearCacheUtility.clearSearchCache();
+              if (result.success) {
+                Alert.alert('Success', `Cache cleared successfully. Removed ${result.clearedKeys} items. Please restart the app.`);
+              } else {
+                Alert.alert('Error', 'Failed to clear cache: ' + result.error);
+              }
+            } catch (error) {
+              console.error('Clear cache error:', error);
+              Alert.alert('Error', 'Failed to clear cache: ' + error.message);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleForceClearCache = () => {
+    Alert.alert(
+      'Force Clear All Cache',
+      'This will forcefully clear ALL AsyncStorage data including old favorites with UUID IDs. Use this if you see UUID errors.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Force Clear',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await AsyncStorage.clear();
+              Alert.alert('Success', 'All cache forcefully cleared. Please restart the app.');
+            } catch (error) {
+              console.error('Force clear cache error:', error);
+              Alert.alert('Error', 'Failed to force clear cache: ' + error.message);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleReloadFromDatabase = async () => {
+    if (!isAuthenticated) {
+      Alert.alert('Error', 'You must be logged in to reload from database');
+      return;
+    }
+
+    Alert.alert(
+      'Reload from Database',
+      'This will reload all your data from the cloud database, replacing local data.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reload',
+          onPress: async () => {
+            try {
+              const result = await reloadUserData();
+              if (result.success) {
+                Alert.alert('Success', 'Data reloaded from database successfully');
+              } else {
+                Alert.alert('Error', 'Failed to reload data');
+              }
+            } catch (error) {
+              console.error('Reload error:', error);
+              Alert.alert('Error', 'Failed to reload data: ' + error.message);
             }
           },
         },
@@ -181,10 +272,34 @@ const SettingsScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" />
       
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* User Profile Section */}
+        {isAuthenticated && (
+          <>
+            {renderSectionHeader('Account')}
+            <View style={styles.section}>
+              <TouchableOpacity 
+                style={styles.profileItem}
+                onPress={() => navigation.navigate('UserProfile')}
+              >
+                <View style={styles.profileLeft}>
+                  <MaterialIcons name="account-circle" size={40} color={theme.colors.primary} />
+                  <View style={styles.profileInfo}>
+                    <Text style={styles.profileName}>
+                      {user?.user_metadata?.first_name || 'User'} {user?.user_metadata?.last_name || ''}
+                    </Text>
+                    <Text style={styles.profileEmail}>{user?.email}</Text>
+                  </View>
+                </View>
+                <MaterialIcons name="chevron-right" size={24} color={theme.colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+
         {/* Appearance Settings */}
         {renderSectionHeader('Appearance')}
         
@@ -218,6 +333,20 @@ const SettingsScreen = ({ navigation }) => {
         {/* Data Management */}
         {renderSectionHeader('Data Management')}
         
+        {/* Data Source Indicator */}
+        {dataSource && (
+          <View style={styles.dataSourceBadge}>
+            <MaterialIcons 
+              name={dataSource === 'database' ? 'cloud-done' : dataSource === 'local' ? 'phonelink' : 'info'} 
+              size={16} 
+              color={dataSource === 'database' ? '#10B981' : theme.colors.textSecondary} 
+            />
+            <Text style={styles.dataSourceText}>
+              {dataSource === 'database' && isAuthenticated ? 'Data synced with cloud' : 'Using local data'}
+            </Text>
+          </View>
+        )}
+        
         <View style={styles.section}>
           {renderActionButton(
             'Offline & Sync',
@@ -225,6 +354,17 @@ const SettingsScreen = ({ navigation }) => {
             'cloud-sync',
             () => navigation.navigate('OfflineSettings'),
             theme.colors.primary
+          )}
+          
+          {/* Reload from Database - Only show if authenticated */}
+          {isAuthenticated && (
+            renderActionButton(
+              'Reload from Database',
+              'Force reload all data from cloud',
+              'refresh',
+              handleReloadFromDatabase,
+              '#10B981'
+            )
           )}
           
           {/* Show Sign In/Sign Out based on auth state */}
@@ -255,6 +395,20 @@ const SettingsScreen = ({ navigation }) => {
             'Remove favorites, recent hymns, and settings',
             'delete-forever',
             handleClearData
+          )}
+          
+          {renderActionButton(
+            'Clear App Cache',
+            'Clear recent searches, search suggestions, and cached data',
+            'cached',
+            handleClearCache
+          )}
+          
+          {renderActionButton(
+            'Force Clear All Cache',
+            'Forcefully clear ALL cached data including old UUID favorites',
+            'delete-sweep',
+            handleForceClearCache
           )}
         </View>
 
@@ -324,7 +478,7 @@ const SettingsScreen = ({ navigation }) => {
           </Text>
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -407,6 +561,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.colors.textSecondary,
   },
+  profileItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  profileLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  profileInfo: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  profileName: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: theme.colors.text,
+    marginBottom: 2,
+  },
+  profileEmail: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+  },
   infoItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -424,6 +607,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
     color: theme.colors.textSecondary,
+  },
+  dataSourceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    marginBottom: 4,
+    gap: 8,
+  },
+  dataSourceText: {
+    fontSize: 13,
+    color: theme.colors.textSecondary,
+    fontStyle: 'italic',
   },
   footer: {
     alignItems: 'center',

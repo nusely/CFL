@@ -31,8 +31,13 @@ const LoginScreen = ({ navigation }) => {
     const result = await signIn(email, password);
     
     if (result.success) {
-      Alert.alert('Success', 'Logged in successfully!');
-      // Navigation will be handled by App.js based on auth state
+      // Navigation will be handled automatically by auth state change
+      console.log('✅ Login successful, navigating to main app...');
+      
+      // Add a small delay to ensure auth state is updated
+      setTimeout(() => {
+        navigation.replace('Main');
+      }, 1000);
     } else {
       Alert.alert('Login Failed', result.error || 'Please check your credentials');
     }

@@ -10,7 +10,12 @@
       "count": 3,
       "file": "tab-hymns.json"
     },
-    "Others": {
+    "HYMN B": {
+      "name": "Hymn B",
+      "count": 0,
+      "file": "hymn-b-hymns.json"
+    },
+    "OTHERS": {
       "name": "Other Hymns",
       "count": 0,
       "file": "others-hymns.json"

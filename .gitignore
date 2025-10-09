@@ -118,6 +118,10 @@ build/
 dist/
 lib/
 
+# Next.js
+.next/
+out/
+
 # IDE files
 .vscode/
 .idea/

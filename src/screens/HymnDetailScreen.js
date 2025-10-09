@@ -9,19 +9,26 @@ import {
   Share,
   Alert,
   Animated,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
 import { useAudio } from '../context/EnhancedAudioContext';
+import { useAuth } from '../context/AuthContext';
 import { theme } from '../styles/theme';
 import FadeInView from '../components/FadeInView';
 import LoadingSpinner from '../components/LoadingSpinner';
+import AudioPlayer from '../components/AudioPlayer';
 import HymnOfTheDayService from '../services/HymnOfTheDayService';
+import InteractionTrackingService from '../services/InteractionTrackingService';
+import AddToPlaylistModal from '../components/AddToPlaylistModal';
+import HymnAudioService from '../services/HymnAudioService';
 
 const HymnDetailScreen = ({ navigation, route }) => {
   const { hymn } = route.params;
-  const { hymns, favorites, toggleFavorite, addToRecentHymns, settings } = useHymn();
+  const { hymns, favorites, toggleFavorite, addToRecent, settings } = useHymns();
+  const { user } = useAuth();
   const { 
     isPlaying, 
     currentHymn, 
@@ -32,11 +39,18 @@ const HymnDetailScreen = ({ navigation, route }) => {
     downloadAudio, 
     deleteDownloadedAudio, 
     isAudioDownloaded, 
-    isDownloading 
+    isDownloading,
+    isMuted,
+    toggleMute
   } = useAudio();
   
   const [showAudioPlayer, setShowAudioPlayer] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
+  const [audioFiles, setAudioFiles] = useState([]);
+  const [selectedAudio, setSelectedAudio] = useState(null);
+  const [loadingAudio, setLoadingAudio] = useState(false);
+  const [showAudioVersionsModal, setShowAudioVersionsModal] = useState(false);
   // Use fontSize from settings, with fallback to 'medium'
   const [fontSize, setFontSize] = useState(settings?.fontSize || 'medium');
 
@@ -85,10 +99,23 @@ const HymnDetailScreen = ({ navigation, route }) => {
 
   useEffect(() => {
     if (hymn) {
-      addToRecentHymns(hymn.id);
+      addToRecent(hymn.id);
       setIsFavorite(favorites.includes(hymn.id));
+      
+      // Track hymn view for analytics
+      if (user) {
+        InteractionTrackingService.trackView(user.id, hymn.id);
+      }
+      
+      // Mute audio by default when entering hymn details
+      if (!isMuted) {
+        toggleMute();
+      }
+
+      // Load audio files for this hymn
+      loadAudioFiles();
     }
-  }, [hymn, favorites]);
+  }, [hymn, favorites, user]);
 
   // Update fontSize when settings change
   useEffect(() => {
@@ -97,16 +124,56 @@ const HymnDetailScreen = ({ navigation, route }) => {
     }
   }, [settings]);
 
+  // Load available audio files for this hymn
+  const loadAudioFiles = async () => {
+    if (!hymn || !hymn.id) return;
+
+    setLoadingAudio(true);
+    try {
+      const files = await HymnAudioService.getAudioFilesForHymn(hymn.id);
+      setAudioFiles(files);
+      
+      // Auto-select primary audio if available
+      const primary = files.find(f => f.audio_type === 'primary');
+      if (primary) {
+        setSelectedAudio(primary);
+      } else if (files.length > 0) {
+        setSelectedAudio(files[0]);
+      }
+      
+      console.log(`✅ Loaded ${files.length} audio files for hymn ${hymn.id}`);
+    } catch (error) {
+      console.error('❌ Error loading audio files:', error);
+    } finally {
+      setLoadingAudio(false);
+    }
+  };
+
   const handleToggleFavorite = () => {
+    console.log('🔍 DEBUG: Toggling favorite for hymn:', {
+      id: hymn.id,
+      title: hymn.title,
+      number: hymn.number,
+      collection: hymn.collection
+    });
     toggleFavorite(hymn.id);
-    setIsFavorite(!isFavorite);
+    const newFavoriteState = !isFavorite;
+    setIsFavorite(newFavoriteState);
+    
+    // Track favorite action for analytics (only when adding, not removing)
+    if (newFavoriteState && user) {
+      InteractionTrackingService.trackFavorite(user.id, hymn.id);
+    }
   };
 
   const handleShare = async () => {
     try {
-      // Check if this is the hymn of the day
-      const hymnOfTheDay = await HymnOfTheDayService.getHymnOfTheDay(hymns);
-      const isHymnOfTheDay = hymnOfTheDay && hymnOfTheDay.id === hymn.id;
+      // Check if this is the hymn of the day (only for logged-in users)
+      let isHymnOfTheDay = false;
+      if (user) {
+        const hymnOfTheDay = await HymnOfTheDayService.getHymnOfTheDay(hymns);
+        isHymnOfTheDay = hymnOfTheDay && hymnOfTheDay.id === hymn.id;
+      }
       
       let shareText;
       
@@ -156,11 +223,27 @@ const HymnDetailScreen = ({ navigation, route }) => {
   const handleDownloadAction = async () => {
     try {
       if (isAudioDownloaded(hymn.id)) {
-        await deleteDownloadedAudio(hymn);
-        Alert.alert('Success', 'Audio removed from offline storage');
+        // If already downloaded, navigate to Downloaded tab
+        navigation.navigate('SpotifyAudioHymns', { initialTab: 'downloaded' });
       } else {
+        // Start download
+        Alert.alert(
+          '📥 Downloading Audio',
+          `"${hymn.title}" is being downloaded. You can view the progress in the Audio Hymns > Downloaded tab.`,
+          [
+            {
+              text: 'View Downloads',
+              onPress: () => {
+                navigation.navigate('SpotifyAudioHymns', { initialTab: 'downloaded' });
+              }
+            },
+            {
+              text: 'OK',
+              style: 'cancel'
+            }
+          ]
+        );
         await downloadAudio(hymn);
-        Alert.alert('Success', 'Audio downloaded for offline use');
       }
     } catch (error) {
       Alert.alert('Download Error', error.message || 'Failed to download audio');
@@ -221,15 +304,15 @@ const HymnDetailScreen = ({ navigation, route }) => {
   const getFontSizeStyle = () => {
     switch (fontSize) {
       case 'small':
-        return { fontSize: 14 };
+        return { fontSize: 16, lineHeight: 26 }; // Was 14, now M
       case 'medium':
-        return { fontSize: 16 };
+        return { fontSize: 18, lineHeight: 30 }; // Was 16, now L
       case 'large':
-        return { fontSize: 18 };
+        return { fontSize: 22, lineHeight: 36 }; // Was 18, now bigger
       case 'xlarge':
-        return { fontSize: 20 };
+        return { fontSize: 26, lineHeight: 42 }; // Was 20, now much bigger
       default:
-        return { fontSize: 16 };
+        return { fontSize: 18, lineHeight: 30 };
     }
   };
 
@@ -309,7 +392,7 @@ const HymnDetailScreen = ({ navigation, route }) => {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" translucent={false} />
       
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -334,21 +417,6 @@ const HymnDetailScreen = ({ navigation, route }) => {
                   color={theme.colors.textSecondary}
                 />
               </TouchableOpacity>
-
-              {/* Download Icon */}
-              {hymn.hasAudio && (
-                <TouchableOpacity
-                  style={styles.downloadIcon}
-                  onPress={handleDownloadAction}
-                  disabled={isDownloading}
-                >
-                  <MaterialIcons 
-                    name={isAudioDownloaded(hymn.id) ? 'cloud-done' : 'cloud-download'} 
-                    size={20} 
-                    color={isAudioDownloaded(hymn.id) ? '#4CAF50' : theme.colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              )}
             </View>
           </View>
         </View>
@@ -391,36 +459,176 @@ const HymnDetailScreen = ({ navigation, route }) => {
         </View>
       </ScrollView>
 
-      {/* Bottom Action Bar */}
+      {/* Audio Versions Modal */}
+      <Modal
+        visible={showAudioVersionsModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowAudioVersionsModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.audioVersionsModal}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>🎵 Audio Versions ({audioFiles.length})</Text>
+              <TouchableOpacity onPress={() => setShowAudioVersionsModal(false)}>
+                <MaterialIcons name="close" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView style={styles.audioVersionsList}>
+              {audioFiles.map((audio) => (
+                <TouchableOpacity
+                  key={audio.id}
+                  style={[
+                    styles.audioVersionItem,
+                    selectedAudio?.id === audio.id && styles.audioVersionItemSelected
+                  ]}
+                  onPress={() => {
+                    setSelectedAudio(audio);
+                    setShowAudioVersionsModal(false);
+                    // Auto-play the selected audio
+                    const hymnToPlay = {
+                      ...hymn,
+                      audioFile: audio.audio_url,
+                      audioUrl: audio.audio_url,
+                      audioFileId: audio.id,
+                    };
+                    playHymn(hymnToPlay, { audioFileId: audio.id });
+                  }}
+                >
+                  <View style={styles.audioVersionIcon}>
+                    <Text style={styles.audioVersionEmoji}>
+                      {HymnAudioService.getAudioIcon(audio)}
+                    </Text>
+                  </View>
+                  <View style={styles.audioVersionInfo}>
+                    <Text style={[
+                      styles.audioVersionLabel,
+                      selectedAudio?.id === audio.id && styles.audioVersionLabelSelected
+                    ]}>
+                      {HymnAudioService.formatAudioLabel(audio)}
+                    </Text>
+                    {audio.audio_label && (
+                      <Text style={styles.audioVersionSubLabel}>{audio.audio_label}</Text>
+                    )}
+                  </View>
+                  {selectedAudio?.id === audio.id && (
+                    <MaterialIcons name="check-circle" size={24} color={theme.colors.primary} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Simple Bottom Action Bar */}
       <View style={styles.bottomActionBar}>
-        {/* Heart Button */}
+        {/* Favorite Button */}
         <TouchableOpacity
-          style={styles.heartButton}
+          style={styles.actionButton}
           onPress={handleToggleFavorite}
         >
           <MaterialIcons
             name={isFavorite ? 'favorite' : 'favorite-border'}
-            size={24}
+            size={28}
             color={isFavorite ? '#FF6B6B' : theme.colors.textSecondary}
           />
         </TouchableOpacity>
 
-        {/* Audio Play Button */}
+        {/* Download Button */}
+        {hymn.hasAudio && (
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={handleDownloadAction}
+            disabled={isDownloading}
+          >
+            <MaterialIcons
+              name={isAudioDownloaded(hymn.id) ? 'check-circle' : 'download'}
+              size={28}
+              color={isAudioDownloaded(hymn.id) ? '#4CAF50' : theme.colors.textSecondary}
+            />
+          </TouchableOpacity>
+        )}
+
+        {/* Play/Pause Button - Centered with Audio Count Badge */}
+        <View style={styles.playButtonContainer}>
+          <TouchableOpacity
+            style={[styles.actionButton, styles.playButton]}
+            onPress={async () => {
+              const hasAudio = audioFiles.length > 0 || hymn.hasAudio;
+              if (hasAudio) {
+                if (currentHymn?.id === hymn.id && isPlaying) {
+                  await pauseHymn();
+                } else if (currentHymn?.id === hymn.id) {
+                  await resumeHymn();
+                } else {
+                  // Use selected audio URL if available, otherwise fallback to hymn audio
+                  const hymnToPlay = {
+                    ...hymn,
+                    audioFile: selectedAudio?.audio_url || hymn.audioFile,
+                    audioUrl: selectedAudio?.audio_url || hymn.audioUrl,
+                    audioFileId: selectedAudio?.id || null, // Pass audio file ID for tracking
+                  };
+                  await playHymn(hymnToPlay, { audioFileId: selectedAudio?.id });
+                }
+              }
+            }}
+            disabled={!(audioFiles.length > 0 || hymn.hasAudio)}
+          >
+            <MaterialIcons 
+              name={(audioFiles.length > 0 || hymn.hasAudio) ? (isPlaying && currentHymn?.id === hymn.id ? 'pause' : 'play-arrow') : 'music-off'} 
+              size={32} 
+              color={(audioFiles.length > 0 || hymn.hasAudio) ? "#FFFFFF" : theme.colors.textSecondary} 
+            />
+          </TouchableOpacity>
+          
+          {/* Audio Count Badge - Show if more than 1 audio version */}
+          {audioFiles.length > 1 && (
+            <TouchableOpacity
+              style={styles.audioCountBadge}
+              onPress={() => setShowAudioVersionsModal(true)}
+            >
+              <MaterialIcons name="library-music" size={12} color="#FFFFFF" />
+              <Text style={styles.audioCountText}>{audioFiles.length}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Mute/Unmute Button */}
         <TouchableOpacity
-          style={[
-            styles.audioPlayButton,
-            !hymn.hasAudio && styles.inactiveAudioButton
-          ]}
-          onPress={handleAudioAction}
-          disabled={!hymn.hasAudio}
+          style={styles.actionButton}
+          onPress={toggleMute}
         >
-          <MaterialIcons 
-            name={getAudioIcon()} 
-            size={24} 
-            color={hymn.hasAudio ? "#FFFFFF" : theme.colors.textLight} 
+          <MaterialIcons
+            name={isMuted ? 'volume-off' : 'volume-up'}
+            size={28}
+            color={isMuted ? theme.colors.textSecondary : theme.colors.primary}
           />
         </TouchableOpacity>
+
+        {/* Add to Playlist Button */}
+        {user && (
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={() => setShowPlaylistModal(true)}
+          >
+            <MaterialIcons
+              name="playlist-add"
+              size={28}
+              color={theme.colors.textSecondary}
+            />
+          </TouchableOpacity>
+        )}
       </View>
+
+      {/* Add to Playlist Modal */}
+      <AddToPlaylistModal
+        visible={showPlaylistModal}
+        onClose={() => setShowPlaylistModal(false)}
+        hymn={hymn}
+        userId={user?.id}
+      />
 
     </SafeAreaView>
   );
@@ -598,42 +806,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: theme.colors.textSecondary,
   },
-  // Header Action Buttons
-  heartButton: {
-    padding: 10,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 107, 107, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 107, 107, 0.2)',
-    height: 60, // Same height as music player
-    width: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  audioPlayButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: 22,
-    padding: 10,
-    height: 60,
-    width: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  inactiveAudioButton: {
-    backgroundColor: theme.colors.lightGray,
-    opacity: 0.6,
-  },
-  glassPlayButton: {
-    padding: 12,
-    borderRadius: 25,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+  playlistIcon: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
   },
   downloadIcon: {
     padding: 8,
@@ -645,65 +821,122 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: 'rgba(0, 0, 0, 0.05)',
   },
-  // Bottom Action Bar
+  // Bottom Action Bar - Simplified
   bottomActionBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
+    justifyContent: 'space-around',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
     backgroundColor: theme.colors.surface,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
-    gap: 12, // 6% margin between heart and audio
   },
-  musicPlayer: {
-    flex: 1,
+  actionButton: {
+    padding: 12,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 56,
+    minHeight: 56,
+  },
+  playButton: {
+    backgroundColor: theme.colors.primary,
+    minWidth: 64,
+    minHeight: 64,
+  },
+  playButtonContainer: {
+    position: 'relative',
+  },
+  audioCountBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: theme.colors.error,
+    borderRadius: 12,
+    minWidth: 24,
+    height: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 107, 107, 0.1)', // Coral red with opacity like heart button
-    borderRadius: 22, // Same as heart button
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#FF6B6B', // Coral red border
-    height: 60, // Fixed height to match heart button
-  },
-  playPauseButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: theme.colors.primary,
     justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
+    paddingHorizontal: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.surface,
   },
-  progressContainer: {
-    flex: 1,
-    marginRight: 16,
-    height: 20,
-    justifyContent: 'center',
-  },
-  progressBar: {
-    height: 6,
-    backgroundColor: 'rgba(255, 107, 107, 0.3)',
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#FF6B6B', // Coral red progress
-    borderRadius: 3,
-  },
-  speedButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: theme.colors.lightGray,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  speedText: {
-    color: theme.colors.text,
-    fontSize: 14,
+  audioCountText: {
+    color: '#FFFFFF',
+    fontSize: 10,
     fontWeight: 'bold',
+    marginLeft: 2,
+  },
+  // Audio Versions Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  audioVersionsModal: {
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '70%',
+    paddingBottom: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+  },
+  audioVersionsList: {
+    paddingHorizontal: 20,
+  },
+  audioVersionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    marginTop: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.02)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  audioVersionItemSelected: {
+    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+    borderColor: theme.colors.primary,
+    borderWidth: 2,
+  },
+  audioVersionIcon: {
+    marginRight: 16,
+  },
+  audioVersionEmoji: {
+    fontSize: 32,
+  },
+  audioVersionInfo: {
+    flex: 1,
+  },
+  audioVersionLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: theme.colors.text,
+    marginBottom: 4,
+  },
+  audioVersionLabelSelected: {
+    color: theme.colors.primary,
+  },
+  audioVersionSubLabel: {
+    fontSize: 13,
+    color: theme.colors.textSecondary,
+    fontStyle: 'italic',
   },
 });
 

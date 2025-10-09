@@ -12,22 +12,28 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
+import { useAuth } from '../context/AuthContext';
+import { useServices } from '../context/ServicesContext';
 import { theme } from '../styles/theme';
-import { getAllHymns, getHymnsByCollection } from '../data';
 import RandomHymnCard from '../components/RandomHymnCard';
+import FeaturedHymnsCarousel from '../components/FeaturedHymnsCarousel';
+import AnnouncementsBanner from '../components/AnnouncementsBanner';
 import OfflineStatusBar from '../components/OfflineStatusBar';
 
 const { width } = Dimensions.get('window');
 
-const NewHomeScreen = ({ navigation, route }) => {
+const HomeScreen = ({ navigation, route }) => {
   const { 
     hymns, 
     favorites, 
     recent, 
     isLoading,
     refreshHymns
-  } = useHymn();
+  } = useHymns();
+  
+  const { user } = useAuth();
+  const { getCollections, getCollectionColor, getAnnouncements } = useServices();
   
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState({
@@ -44,12 +50,16 @@ const NewHomeScreen = ({ navigation, route }) => {
     // Use hymns from Supabase (context) instead of local JSON
     const lisHymns = hymns.filter(h => h.collection === 'LIS');
     const tabHymns = hymns.filter(h => h.collection === 'TAB');
+    const hymnBHymns = hymns.filter(h => h.collection === 'HYMN B' || h.collection === 'HYMN_B');
+    const othersHymns = hymns.filter(h => h.collection === 'OTHERS' || h.collection === 'Others');
     const audioHymns = hymns.filter(hymn => hymn.hasAudio || hymn.has_audio);
     
     console.log('📊 Stats calculated from Supabase data:', {
       total: hymns.length,
       lis: lisHymns.length,
       tab: tabHymns.length,
+      hymnB: hymnBHymns.length,
+      others: othersHymns.length,
       audio: audioHymns.length
     });
     
@@ -57,11 +67,16 @@ const NewHomeScreen = ({ navigation, route }) => {
       totalHymns: hymns.length,
       lisHymns: lisHymns.length,
       tabHymns: tabHymns.length,
+      hymnBHymns: hymnBHymns.length,
+      othersHymns: othersHymns.length,
       audioHymns: audioHymns.length,
       favoritesCount: favorites.length,
       recentCount: recent.length,
     });
   }, [hymns, favorites, recent]);
+
+  // Removed automatic sync - it causes too many issues
+  // Users can manually sync from Settings if needed
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -149,7 +164,7 @@ const NewHomeScreen = ({ navigation, route }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" translucent={false} />
       <OfflineStatusBar onPress={() => navigation.navigate('OfflineSettings')} />
       
@@ -165,6 +180,16 @@ const NewHomeScreen = ({ navigation, route }) => {
         }
         showsVerticalScrollIndicator={false}
       >
+        {/* Announcements Banner */}
+        {user && (
+          <AnnouncementsBanner 
+            onAnnouncementPress={(announcement) => {
+              // Handle announcement action (could navigate to hymn, etc.)
+              console.log('Announcement pressed:', announcement);
+            }}
+          />
+        )}
+        
         {/* Welcome Header */}
         <ImageBackground 
           source={require('../../assets/images/cfl-hymn-image.jpg')}
@@ -172,8 +197,28 @@ const NewHomeScreen = ({ navigation, route }) => {
           imageStyle={styles.welcomeHeaderImage}
         >
           <View style={styles.welcomeOverlay}>
-            <Text style={styles.welcomeTitle}>Welcome to CFL Hymnal</Text>
-            <Text style={styles.welcomeSubtitle}>Songs of Faith & Worship</Text>
+            <View style={styles.headerTop}>
+              <View style={styles.welcomeSection}>
+                <Text style={styles.welcomeTitle}>
+                  Welcome to CFL Hymnal{user?.user_metadata?.first_name ? ` ${user.user_metadata.first_name}` : ''}
+                </Text>
+                <Text style={styles.welcomeSubtitle}>Songs of Faith & Worship</Text>
+              </View>
+              {user && (
+                <View style={styles.userIndicator}>
+                  <MaterialIcons name="account-circle" size={24} color={theme.colors.white} />
+                  <Text style={styles.userName}>
+                    {user.user_metadata?.first_name ? 
+                      (user.user_metadata.first_name.length > 6 ? 
+                        user.user_metadata.first_name.substring(0, 6) + '...' : 
+                        user.user_metadata.first_name
+                      ) : 
+                      (user.email ? user.email.substring(0, 6) + '...' : 'User')
+                    }
+                  </Text>
+                </View>
+              )}
+            </View>
             <View style={styles.statsContainer}>
               <View style={styles.statItem}>
                 <Text style={styles.statNumber}>{stats.totalHymns}</Text>
@@ -191,16 +236,13 @@ const NewHomeScreen = ({ navigation, route }) => {
           </View>
         </ImageBackground>
 
-        {/* Hymn of the Day */}
-        <View style={styles.hymnOfTheDayContainer}>
-          <RandomHymnCard
+        {/* Featured Hymns Carousel - Shows Hymn of the Day & Featured Hymns */}
+        {user && (
+          <FeaturedHymnsCarousel
             hymns={hymns}
             onHymnPress={(hymn) => navigation.navigate('HymnDetail', { hymn })}
-            title="Hymn of the Day"
-            showShuffleButton={false}
-            type="hymnOfTheDay"
           />
-        </View>
+        )}
 
         {/* Collections */}
         <View style={styles.section}>
@@ -212,7 +254,7 @@ const NewHomeScreen = ({ navigation, route }) => {
                'book',
                stats.lisHymns,
                () => navigation.navigate('LISHymns'),
-               '#4CAF50'
+               getCollectionColor('LIS')
              )}
              {renderCollectionCard(
                'TAB Hymns',
@@ -220,48 +262,62 @@ const NewHomeScreen = ({ navigation, route }) => {
                'auto-stories',
                stats.tabHymns,
                () => navigation.navigate('TABHymns'),
-               '#2196F3'
+               getCollectionColor('TAB')
+             )}
+             {renderCollectionCard(
+               'Hymn B',
+               'Hymn B Collection',
+               'library-books',
+               stats.hymnBHymns,
+               () => navigation.navigate('HymnBCollection'),
+               getCollectionColor('HYMN B')
              )}
              {renderCollectionCard(
                'Audio Hymns',
-               'No hymns with audio yet',
+               `${stats.audioHymns} hymns with audio`,
                'music-note',
-               0,
+               stats.audioHymns,
                () => navigation.navigate('SpotifyAudioHymns'),
-               theme.colors.accent
+               '#FF6B6B'
              )}
              {renderCollectionCard(
                'Other Hymns',
                'Additional hymns',
                'library-music',
-               stats.totalHymns - stats.lisHymns - stats.tabHymns,
-               () => navigation.navigate('Search'),
-               theme.colors.primary
+               stats.othersHymns,
+               () => navigation.navigate('OthersCollection'),
+               '#FF9800'
              )}
           </View>
         </View>
 
-        {/* Hymn Recommendations */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Hymn Recommendations</Text>
-          {getRecommendedHymns().length > 0 && (
-            <View style={styles.contentSection}>
-              {getRecommendedHymns().map((hymn, index) => (
-                <View key={hymn.id}>
-                  {renderHymnPreview(hymn, () => navigation.navigate('HymnDetail', { hymn }))}
-                  {index < getRecommendedHymns().length - 1 && <View style={styles.separator} />}
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+        {/* Hymn Recommendations - Only for logged-in users */}
+        {user && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Hymn Recommendations</Text>
+            {getRecommendedHymns().length > 0 && (
+              <View style={styles.contentSection}>
+                {getRecommendedHymns().map((hymn, index) => (
+                  <View key={hymn.id}>
+                    {renderHymnPreview(hymn, () => navigation.navigate('HymnDetail', { hymn }))}
+                    {index < getRecommendedHymns().length - 1 && <View style={styles.separator} />}
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
 
 
 
         {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            {stats.totalHymns} hymns • No audio available yet
+            {user ? (
+              `${stats.totalHymns} hymns • ${stats.audioHymns} with audio`
+            ) : (
+              `${stats.totalHymns} free hymns • Sign up for full access`
+            )}
           </Text>
         </View>
       </ScrollView>
@@ -298,17 +354,45 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: 12,
   },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    width: '100%',
+    marginBottom: 16,
+  },
+  welcomeSection: {
+    flex: 1,
+    marginRight: 12,
+  },
   welcomeTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
     color: theme.colors.white,
-    marginBottom: 8,
+    lineHeight: 28,
+    marginBottom: 4,
+  },
+  userIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    minWidth: 60,
+  },
+  userName: {
+    fontSize: 11,
+    color: theme.colors.white,
+    marginLeft: 4,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   welcomeSubtitle: {
-    fontSize: 16,
+    fontSize: 14,
     color: theme.colors.white,
     opacity: 0.9,
-    marginBottom: 20,
+    lineHeight: 18,
   },
   statsContainer: {
     flexDirection: 'row',
@@ -472,10 +556,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
   },
-  hymnOfTheDayContainer: {
-    marginHorizontal: 20,
-    marginBottom: 20,
-  },
   footer: {
     alignItems: 'center',
     paddingVertical: 20,
@@ -488,4 +568,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default NewHomeScreen;
+export default HomeScreen;

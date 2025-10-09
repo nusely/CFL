@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,29 +6,58 @@ import {
   TouchableOpacity,
   Animated,
   Dimensions,
-  Slider,
+  ScrollView,
+  Modal,
+  Alert,
 } from 'react-native';
+import Slider from '@react-native-community/slider';
 import { MaterialIcons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import LoadingSpinner from './LoadingSpinner';
+import { useAudio } from '../context/EnhancedAudioContext';
 
 const { width } = Dimensions.get('window');
 
 const AudioPlayer = ({
-  hymn,
-  isPlaying = false,
-  isLoading = false,
-  currentTime = 0,
-  duration = 0,
-  onPlay,
-  onPause,
-  onSeek,
-  onClose,
   visible = false,
+  onClose,
 }) => {
+  const {
+    isPlaying,
+    isLoading,
+    currentHymn,
+    playbackPosition,
+    playbackDuration,
+    volume,
+    isMuted,
+    repeatMode,
+    shuffleMode,
+    playQueue,
+    currentQueueIndex,
+    playHymn,
+    pauseHymn,
+    resumeHymn,
+    seekTo,
+    setVolumeLevel,
+    toggleMute,
+    playNext,
+    playPrevious,
+    setRepeatMode,
+    setShuffleMode,
+    addToQueue,
+    removeFromQueue,
+    formatTime,
+    downloadAudio,
+    isAudioDownloaded,
+    isDownloading,
+  } = useAudio();
+
   const [sliderValue, setSliderValue] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const slideAnim = useState(new Animated.Value(visible ? 0 : 300))[0];
+  const [showQueue, setShowQueue] = useState(false);
+  const [showVolumeControl, setShowVolumeControl] = useState(false);
+  const [showPlaybackSpeed, setShowPlaybackSpeed] = useState(false);
+  const slideAnim = useRef(new Animated.Value(visible ? 0 : 300)).current;
 
   useEffect(() => {
     Animated.timing(slideAnim, {
@@ -39,26 +68,71 @@ const AudioPlayer = ({
   }, [visible, slideAnim]);
 
   useEffect(() => {
-    if (!isDragging && duration > 0) {
-      setSliderValue(currentTime / duration);
+    if (!isDragging && playbackDuration > 0) {
+      setSliderValue(playbackPosition / playbackDuration);
     }
-  }, [currentTime, duration, isDragging]);
-
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  }, [playbackPosition, playbackDuration, isDragging]);
 
   const handleSliderChange = (value) => {
     setSliderValue(value);
-    if (duration > 0) {
-      const newTime = value * duration;
-      onSeek && onSeek(newTime);
+    if (playbackDuration > 0) {
+      const newTime = value * playbackDuration;
+      seekTo(newTime);
     }
   };
 
-  if (!visible) return null;
+  const handlePlayPause = () => {
+    if (isPlaying) {
+      pauseHymn();
+    } else {
+      resumeHymn();
+    }
+  };
+
+  const handleRepeatMode = () => {
+    const modes = ['none', 'one', 'all'];
+    const currentIndex = modes.indexOf(repeatMode);
+    const nextMode = modes[(currentIndex + 1) % modes.length];
+    setRepeatMode(nextMode);
+  };
+
+  const handleShuffleToggle = () => {
+    setShuffleMode(!shuffleMode);
+  };
+
+  const handleDownload = async () => {
+    if (currentHymn) {
+      try {
+        await downloadAudio(currentHymn);
+      } catch (error) {
+        Alert.alert('Download Error', error.message);
+      }
+    }
+  };
+
+  const handleAddToQueue = () => {
+    if (currentHymn) {
+      addToQueue(currentHymn);
+      Alert.alert('Added to Queue', `${currentHymn.title} added to playlist`);
+    }
+  };
+
+  const getRepeatIcon = () => {
+    switch (repeatMode) {
+      case 'one':
+        return 'repeat-one';
+      case 'all':
+        return 'repeat';
+      default:
+        return 'repeat';
+    }
+  };
+
+  const getRepeatColor = () => {
+    return repeatMode === 'none' ? theme.colors.textSecondary : theme.colors.primary;
+  };
+
+  if (!visible || !currentHymn) return null;
 
   return (
     <Animated.View
@@ -73,20 +147,32 @@ const AudioPlayer = ({
       <View style={styles.header}>
         <View style={styles.hymnInfo}>
           <Text style={styles.hymnTitle} numberOfLines={1}>
-            {hymn?.title || 'Unknown Hymn'}
+            {currentHymn?.title || 'Unknown Hymn'}
           </Text>
           <Text style={styles.hymnNumber}>
-            {hymn?.collection} #{hymn?.number}
+            {currentHymn?.collection} #{currentHymn?.number}
           </Text>
         </View>
-        <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-          <MaterialIcons name="close" size={24} color={theme.colors.text} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity 
+            onPress={() => setShowQueue(!showQueue)} 
+            style={styles.headerButton}
+          >
+            <MaterialIcons 
+              name="queue-music" 
+              size={20} 
+              color={theme.colors.primary} 
+            />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <MaterialIcons name="close" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Progress Bar */}
       <View style={styles.progressContainer}>
-        <Text style={styles.timeText}>{formatTime(currentTime)}</Text>
+        <Text style={styles.timeText}>{formatTime(playbackPosition)}</Text>
         <View style={styles.sliderContainer}>
           <Slider
             style={styles.slider}
@@ -101,18 +187,21 @@ const AudioPlayer = ({
             thumbStyle={styles.sliderThumb}
           />
         </View>
-        <Text style={styles.timeText}>{formatTime(duration)}</Text>
+        <Text style={styles.timeText}>{formatTime(playbackDuration)}</Text>
       </View>
 
-      {/* Controls */}
+      {/* Main Controls */}
       <View style={styles.controls}>
-        <TouchableOpacity style={styles.controlButton}>
-          <MaterialIcons name="skip-previous" size={32} color={theme.colors.textSecondary} />
+        <TouchableOpacity 
+          style={styles.controlButton}
+          onPress={playPrevious}
+        >
+          <MaterialIcons name="skip-previous" size={32} color={theme.colors.primary} />
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.playButton}
-          onPress={isPlaying ? onPause : onPlay}
+          onPress={handlePlayPause}
           disabled={isLoading}
         >
           {isLoading ? (
@@ -120,36 +209,121 @@ const AudioPlayer = ({
           ) : (
             <MaterialIcons
               name={isPlaying ? 'pause' : 'play-arrow'}
-              size={40}
+              size={24}
               color={theme.colors.white}
             />
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.controlButton}>
-          <MaterialIcons name="skip-next" size={32} color={theme.colors.textSecondary} />
+        <TouchableOpacity 
+          style={styles.controlButton}
+          onPress={playNext}
+        >
+          <MaterialIcons name="skip-next" size={32} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
-      {/* Waveform placeholder */}
-      <View style={styles.waveformContainer}>
-        <View style={styles.waveform}>
-          {[...Array(20)].map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.waveBar,
-                {
-                  height: Math.random() * 30 + 10,
-                  backgroundColor: isPlaying 
-                    ? theme.colors.primary 
-                    : theme.colors.lightGray,
-                },
-              ]}
-            />
-          ))}
-        </View>
+      {/* Secondary Controls */}
+      <View style={styles.secondaryControls}>
+        <TouchableOpacity 
+          style={styles.secondaryButton}
+          onPress={handleRepeatMode}
+        >
+          <MaterialIcons 
+            name={getRepeatIcon()} 
+            size={20} 
+            color={getRepeatColor()} 
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.secondaryButton}
+          onPress={toggleMute}
+        >
+          <MaterialIcons 
+            name={isMuted ? "volume-off" : "volume-up"} 
+            size={20} 
+            color={isMuted ? theme.colors.error : theme.colors.primary} 
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.secondaryButton}
+          onPress={handleShuffleToggle}
+        >
+          <MaterialIcons 
+            name="shuffle" 
+            size={20} 
+            color={shuffleMode ? theme.colors.primary : theme.colors.textSecondary} 
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.secondaryButton}
+          onPress={handleAddToQueue}
+        >
+          <MaterialIcons name="playlist-add" size={20} color={theme.colors.primary} />
+        </TouchableOpacity>
       </View>
+
+
+      {/* Queue Modal */}
+      <Modal
+        visible={showQueue}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowQueue(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.queueModal}>
+            <View style={styles.queueHeader}>
+              <Text style={styles.queueTitle}>Playlist ({playQueue.length})</Text>
+              <TouchableOpacity onPress={() => setShowQueue(false)}>
+                <MaterialIcons name="close" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.queueList}>
+              {playQueue.map((hymn, index) => (
+                <TouchableOpacity
+                  key={`${hymn.id}-${index}`}
+                  style={[
+                    styles.queueItem,
+                    index === currentQueueIndex && styles.currentQueueItem
+                  ]}
+                  onPress={() => playHymn(hymn)}
+                >
+                  <View style={styles.queueItemInfo}>
+                    <Text style={styles.queueItemTitle} numberOfLines={1}>
+                      {hymn.title}
+                    </Text>
+                    <Text style={styles.queueItemSubtitle}>
+                      {hymn.collection} #{hymn.number}
+                    </Text>
+                  </View>
+                  <View style={styles.queueItemActions}>
+                    {index === currentQueueIndex && (
+                      <MaterialIcons 
+                        name="music-note" 
+                        size={16} 
+                        color={theme.colors.primary} 
+                      />
+                    )}
+                    <TouchableOpacity
+                      onPress={() => removeFromQueue(index)}
+                      style={styles.removeButton}
+                    >
+                      <MaterialIcons name="remove-circle" size={20} color={theme.colors.error} />
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              ))}
+              {playQueue.length === 0 && (
+                <Text style={styles.emptyQueueText}>No hymns in playlist</Text>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </Animated.View>
   );
 };
@@ -163,10 +337,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.borderRadius.lg,
     borderTopRightRadius: theme.borderRadius.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.xl,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     ...theme.shadows.lg,
+    maxHeight: '40%',
   },
   header: {
     flexDirection: 'row',
@@ -186,6 +361,14 @@ const styles = StyleSheet.create({
     ...theme.typography.styles.bodySmall,
     color: theme.colors.textSecondary,
     marginTop: theme.spacing.xs,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerButton: {
+    padding: theme.spacing.sm,
+    marginRight: theme.spacing.xs,
   },
   closeButton: {
     padding: theme.spacing.sm,
@@ -217,7 +400,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
   },
   controlButton: {
     padding: theme.spacing.md,
@@ -225,28 +408,118 @@ const styles = StyleSheet.create({
   },
   playButton: {
     backgroundColor: theme.colors.primary,
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     justifyContent: 'center',
     alignItems: 'center',
     marginHorizontal: theme.spacing.md,
     ...theme.shadows.md,
   },
-  waveformContainer: {
-    height: 60,
-    justifyContent: 'center',
+  secondaryControls: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
     alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
-  waveform: {
+  secondaryButton: {
+    padding: theme.spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  volumeText: {
+    ...theme.typography.styles.caption,
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  volumeControlContainer: {
+    marginTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+  },
+  volumeLabel: {
+    ...theme.typography.styles.bodySmall,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.sm,
+  },
+  volumeSliderContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 40,
   },
-  waveBar: {
-    width: 3,
-    marginHorizontal: 1,
-    borderRadius: 2,
+  volumeSlider: {
+    flex: 1,
+    height: 30,
+    marginHorizontal: theme.spacing.sm,
+  },
+  volumeThumb: {
+    backgroundColor: theme.colors.primary,
+    width: 16,
+    height: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  queueModal: {
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.borderRadius.lg,
+    borderTopRightRadius: theme.borderRadius.lg,
+    maxHeight: '60%',
+    ...theme.shadows.lg,
+  },
+  queueHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.lightGray,
+  },
+  queueTitle: {
+    ...theme.typography.styles.heading5,
+    color: theme.colors.text,
+  },
+  queueList: {
+    maxHeight: 400,
+  },
+  queueItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.lightGray,
+  },
+  currentQueueItem: {
+    backgroundColor: theme.colors.primary + '10',
+  },
+  queueItemInfo: {
+    flex: 1,
+    marginRight: theme.spacing.md,
+  },
+  queueItemTitle: {
+    ...theme.typography.styles.bodyMedium,
+    color: theme.colors.text,
+  },
+  queueItemSubtitle: {
+    ...theme.typography.styles.caption,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.xs,
+  },
+  queueItemActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  removeButton: {
+    padding: theme.spacing.xs,
+    marginLeft: theme.spacing.sm,
+  },
+  emptyQueueText: {
+    ...theme.typography.styles.bodyMedium,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    padding: theme.spacing.xl,
   },
 });
 

@@ -2,7 +2,7 @@ import { supabase, TABLES, SUBSCRIPTION_STATUS, INTERACTION_TYPES } from '../con
 
 class SupabaseService {
   // Authentication methods
-  async signUp(email, password, subscriptionStatus = SUBSCRIPTION_STATUS.FREE) {
+  async signUp(email, password, firstName, lastName, subscriptionStatus = SUBSCRIPTION_STATUS.INDIVIDUAL) {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -13,7 +13,15 @@ class SupabaseService {
 
       // Create user profile
       if (data.user) {
-        await this.createUserProfile(data.user.id, email, subscriptionStatus);
+        const profileResult = await this.createUserProfile(data.user.id, email, firstName, lastName, subscriptionStatus);
+        
+        if (profileResult.error) {
+          console.error('❌ Failed to create user profile:', profileResult.error);
+          // Don't throw error, just log it - the auth user was created successfully
+          // The database trigger will handle profile creation as backup
+        } else {
+          console.log('✅ User profile created successfully');
+        }
       }
 
       return { data, error: null };
@@ -56,19 +64,24 @@ class SupabaseService {
       if (error) throw error;
       return { user, error: null };
     } catch (error) {
-      console.error('Get current user error:', error);
+      // Don't log error if it's just "no session" - this is normal when logged out
+      if (error.name !== 'AuthSessionMissingError') {
+        console.error('Get current user error:', error);
+      }
       return { user: null, error };
     }
   }
 
   // User profile methods
-  async createUserProfile(userId, email, subscriptionStatus) {
+  async createUserProfile(userId, email, firstName, lastName, subscriptionStatus) {
     try {
       const { data, error } = await supabase
         .from(TABLES.USERS)
         .insert({
           id: userId,
           email,
+          first_name: firstName,
+          last_name: lastName,
           subscription_status: subscriptionStatus,
         });
 
@@ -84,6 +97,59 @@ class SupabaseService {
     }
   }
 
+  async getUserSettings(userId) {
+    try {
+      const { data, error } = await supabase
+        .from(TABLES.USER_SETTINGS)
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+      if (error) {
+        // If no settings exist, create default settings
+        if (error.code === 'PGRST116') {
+          console.log('📝 No settings found for user, creating defaults...');
+          const createResult = await this.createUserSettings(userId);
+          if (createResult.error) {
+            console.error('Failed to create default settings:', createResult.error);
+            return { data: null, error: null };
+          }
+          return { data: createResult.data?.settings || null, error: null };
+        }
+        throw error;
+      }
+      return { data: data?.settings || null, error: null };
+    } catch (error) {
+      // Only log if it's not the "no rows" error
+      if (error.code !== 'PGRST116') {
+        console.error('Get user settings error:', error);
+      }
+      return { data: null, error };
+    }
+  }
+
+  async updateUserSettings(userId, settings) {
+    try {
+      const { data, error } = await supabase
+        .from(TABLES.USER_SETTINGS)
+        .upsert({
+          user_id: userId,
+          settings: settings,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id'
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error) {
+      console.error('Update user settings error:', error);
+      return { data: null, error };
+    }
+  }
+
   async getUserProfile(userId) {
     try {
       const { data, error } = await supabase
@@ -92,7 +158,32 @@ class SupabaseService {
         .eq('id', userId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        // If profile doesn't exist, create it
+        if (error.code === 'PGRST116') {
+          console.log('🔄 User profile not found, creating default profile...');
+          const { data: userData } = await supabase.auth.getUser();
+          if (userData.user) {
+            await this.createUserProfile(
+              userId, 
+              userData.user.email, 
+              userData.user.user_metadata?.first_name || 'User',
+              userData.user.user_metadata?.last_name || 'User',
+              SUBSCRIPTION_STATUS.INDIVIDUAL
+            );
+            // Try to get the profile again
+            const { data: newData, error: newError } = await supabase
+              .from(TABLES.USERS)
+              .select('*')
+              .eq('id', userId)
+              .single();
+            
+            if (newError) throw newError;
+            return { data: newData, error: null };
+          }
+        }
+        throw error;
+      }
       return { data, error: null };
     } catch (error) {
       console.error('Get user profile error:', error);
@@ -111,6 +202,20 @@ class SupabaseService {
       return { data, error: null };
     } catch (error) {
       console.error('Update user profile error:', error);
+      return { data: null, error };
+    }
+  }
+
+  async resetPassword(email) {
+    try {
+      const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: 'cflhymnal://reset-password',
+      });
+
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error) {
+      console.error('Reset password error:', error);
       return { data: null, error };
     }
   }
@@ -264,6 +369,40 @@ class SupabaseService {
     }
   }
 
+  async getUserFavorites(userId) {
+    try {
+      const { data, error } = await supabase
+        .from(TABLES.USER_FAVORITES)
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error) {
+      console.error('Get user favorites error:', error);
+      return { data: null, error };
+    }
+  }
+
+  async getUserActivity(userId, limit = 20) {
+    try {
+      const { data, error } = await supabase
+        .from(TABLES.USER_INTERACTIONS)
+        .select('hymn_id, action_type, created_at')
+        .eq('user_id', userId)
+        .eq('action_type', 'view')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error) {
+      console.error('Get user activity error:', error);
+      return { data: null, error };
+    }
+  }
+
   // User interactions (for analytics)
   async trackInteraction(userId, hymnId, actionType, metadata = {}) {
     try {
@@ -289,48 +428,29 @@ class SupabaseService {
     try {
       const { data, error } = await supabase
         .from(TABLES.USER_SETTINGS)
-        .insert({
+        .upsert({
           user_id: userId,
-        });
-
-      if (error) throw error;
-      return { data, error: null };
-    } catch (error) {
-      console.error('Create user settings error:', error);
-      return { data: null, error };
-    }
-  }
-
-  async getUserSettings(userId) {
-    try {
-      const { data, error } = await supabase
-        .from(TABLES.USER_SETTINGS)
-        .select('*')
-        .eq('user_id', userId)
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id',
+          ignoreDuplicates: false
+        })
+        .select()
         .single();
 
       if (error) throw error;
       return { data, error: null };
     } catch (error) {
-      console.error('Get user settings error:', error);
+      // Don't log if it's just a duplicate - that means settings already exist
+      if (error.code !== '23505') {
+        console.error('Create user settings error:', error);
+      }
       return { data: null, error };
     }
   }
 
-  async updateUserSettings(userId, updates) {
-    try {
-      const { data, error } = await supabase
-        .from(TABLES.USER_SETTINGS)
-        .update(updates)
-        .eq('user_id', userId);
-
-      if (error) throw error;
-      return { data, error: null };
-    } catch (error) {
-      console.error('Update user settings error:', error);
-      return { data: null, error };
-    }
-  }
+  // Duplicate methods removed - using the ones above with better error handling
 
   // Playlists
   async getPlaylists(userId) {
@@ -380,6 +500,80 @@ class SupabaseService {
       return { data, error: null };
     } catch (error) {
       console.error('Add hymn to playlist error:', error);
+      return { data: null, error };
+    }
+  }
+
+  // Get user's current playlist (queue)
+  async getUserPlaylist(userId) {
+    try {
+      // Get playlist hymn IDs
+      const { data: playlistItems, error: playlistError } = await supabase
+        .from(TABLES.PLAYLIST_HYMNS)
+        .select(`
+          hymn_id,
+          created_at,
+          hymns (*)
+        `)
+        .eq('playlist_id', userId) // Using userId as playlist_id for simplicity
+        .order('created_at', { ascending: true });
+
+      if (playlistError) throw playlistError;
+
+      if (!playlistItems || playlistItems.length === 0) {
+        return [];
+      }
+
+      // Extract hymns from the joined data
+      return playlistItems.map(item => item.hymns).filter(Boolean);
+    } catch (error) {
+      console.error('Get user playlist error:', error);
+      return [];
+    }
+  }
+
+  // Add hymn to user's current playlist
+  async addToPlaylist(userId, hymnId) {
+    try {
+      // First, create a default playlist for the user if it doesn't exist
+      const { data: existingPlaylist, error: playlistCheckError } = await supabase
+        .from(TABLES.PLAYLISTS)
+        .select('id')
+        .eq('user_id', userId)
+        .eq('name', 'My Playlist')
+        .single();
+
+      let playlistId;
+      if (playlistCheckError || !existingPlaylist) {
+        // Create default playlist
+        const { data: newPlaylist, error: createError } = await supabase
+          .from(TABLES.PLAYLISTS)
+          .insert({
+            user_id: userId,
+            name: 'My Playlist',
+            description: 'Default playlist for audio hymns'
+          })
+          .select('id')
+          .single();
+
+        if (createError) throw createError;
+        playlistId = newPlaylist.id;
+      } else {
+        playlistId = existingPlaylist.id;
+      }
+
+      // Add hymn to playlist
+      const { data, error } = await supabase
+        .from(TABLES.PLAYLIST_HYMNS)
+        .insert({
+          playlist_id: playlistId,
+          hymn_id: hymnId
+        });
+
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error) {
+      console.error('Add to playlist error:', error);
       return { data: null, error };
     }
   }

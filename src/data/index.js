@@ -1,12 +1,19 @@
-import lisHymns from './lis-hymns.json';
-import tabHymns from './tab-hymns.json';
-import othersHymns from './others-hymns.json';
-import collectionsIndex from './collections-index.json';
+// ⚠️ DEPRECATED: This file only exists for backward compatibility
+// ⚠️ ALL HYMN DATA NOW COMES FROM SUPABASE
+// ⚠️ DO NOT USE THESE FUNCTIONS IN NEW CODE
 
-// Combine all hymns from different collections
-const allHymns = [...lisHymns, ...tabHymns, ...othersHymns];
+// Import only collections index (no hymn data)
+let collectionsIndex;
+try {
+  collectionsIndex = require('./collections-index.json');
+} catch (error) {
+  collectionsIndex = { collections: {} };
+}
 
-// Map themes to impact categories
+// Empty array - no local hymns anymore
+const allHymns = [];
+
+// Map themes to impact categories (kept for backward compatibility)
 const getImpactFromThemes = (themes) => {
   if (!themes || !Array.isArray(themes)) return 'worship';
   
@@ -21,65 +28,55 @@ const getImpactFromThemes = (themes) => {
   return 'worship';
 };
 
-// Export functions
-export const getAllHymns = () => allHymns;
+// DEPRECATED: Returns empty array - use SupabaseService.getHymns() instead
+export const getAllHymns = () => {
+  console.warn('⚠️ getAllHymns() is deprecated. Use SupabaseService.getHymns() instead.');
+  return [];
+};
 
+// DEPRECATED: Returns empty array - use SupabaseService.getHymns() with filtering instead
 export const getHymnsByCollection = (collection) => {
-  switch (collection.toLowerCase()) {
-    case 'lis':
-      return lisHymns;
-    case 'tab':
-      return tabHymns;
-    case 'others':
-      return othersHymns;
-    default:
-      return allHymns;
-  }
+  console.warn('⚠️ getHymnsByCollection() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
+// DEPRECATED: Returns null - use SupabaseService.getHymns() with filtering instead
 export const getHymnById = (id) => {
-  return allHymns.find(hymn => hymn.id === id);
+  console.warn('⚠️ getHymnById() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return null;
 };
 
+// DEPRECATED: Returns null - use SupabaseService.getHymns() with filtering instead
 export const getHymnByNumber = (number) => {
-  return allHymns.find(hymn => hymn.number === number.toString());
+  console.warn('⚠️ getHymnByNumber() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return null;
 };
 
+// DEPRECATED: Returns empty array - use SupabaseService.getHymns() with filtering instead
 export const getHymnsByCategory = (category) => {
-  // For backward compatibility, treat category as collection
-  return getHymnsByCollection(category);
+  console.warn('⚠️ getHymnsByCategory() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
+// DEPRECATED: Returns empty array - use SupabaseService.getHymns() with filtering instead
 export const getHymnsByTheme = (theme) => {
-  return allHymns.filter(hymn => 
-    hymn.themes && hymn.themes.some(t => t.toLowerCase().includes(theme.toLowerCase()))
-  );
+  console.warn('⚠️ getHymnsByTheme() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
+// DEPRECATED: Returns empty array - use SupabaseService.getHymns() with filtering instead
 export const getHymnsByMood = (mood) => {
-  return allHymns.filter(hymn => hymn.mood === mood);
+  console.warn('⚠️ getHymnsByMood() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
-
+// DEPRECATED: Returns empty array - use SupabaseService.getHymns() with filtering instead
 export const searchHymns = (query) => {
-  if (!query || query.trim() === '') return [];
-  
-  const searchTerm = query.toLowerCase();
-  return allHymns.filter(hymn => 
-    hymn.title.toLowerCase().includes(searchTerm) ||
-    hymn.number.includes(searchTerm) ||
-    hymn.author.toLowerCase().includes(searchTerm) ||
-    hymn.composer.toLowerCase().includes(searchTerm) ||
-    (hymn.verses && hymn.verses.some(verse => 
-      verse.text.toLowerCase().includes(searchTerm)
-    )) ||
-    (hymn.chorus && hymn.chorus.text.toLowerCase().includes(searchTerm)) ||
-    (hymn.themes && hymn.themes.some(theme => 
-      theme.toLowerCase().includes(searchTerm)
-    ))
-  );
+  console.warn('⚠️ searchHymns() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
+// Collections info - still valid
 export const getCollections = () => {
   return Object.keys(collectionsIndex.collections);
 };
@@ -88,37 +85,36 @@ export const getCollectionInfo = (collection) => {
   return collectionsIndex.collections[collection];
 };
 
+// DEPRECATED: Returns empty array - themes should come from Supabase
 export const getThemes = () => {
-  const themes = [...new Set(allHymns.flatMap(hymn => hymn.themes || []))];
-  return themes.sort();
-};
-
-export const getMoods = () => {
-  const moods = [...new Set(allHymns.map(hymn => hymn.mood))];
-  return moods.sort();
-};
-
-
-export const getRecentHymns = (limit = 10) => {
-  // This would typically come from storage, but for now return empty array
+  console.warn('⚠️ getThemes() is deprecated. Use CollectionsThemesService.getThemes() instead.');
   return [];
 };
 
-// Audio-related functions
+// DEPRECATED: Returns empty array - moods should come from Supabase
+export const getMoods = () => {
+  console.warn('⚠️ getMoods() is deprecated.');
+  return [];
+};
+
+// DEPRECATED: Returns empty array - use UserDataService instead
+export const getRecentHymns = (limit = 10) => {
+  console.warn('⚠️ getRecentHymns() is deprecated. Use UserDataService instead.');
+  return [];
+};
+
+// Audio-related functions - DEPRECATED
 export const getHymnsWithAudio = () => {
-  return allHymns.filter(hymn => hymn.hasAudio);
+  console.warn('⚠️ getHymnsWithAudio() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
 export const getHymnsWithoutAudio = () => {
-  return allHymns.filter(hymn => !hymn.hasAudio);
+  console.warn('⚠️ getHymnsWithoutAudio() is deprecated. Use SupabaseService.getHymns() with filtering instead.');
+  return [];
 };
 
 export const setHymnAudioAvailable = (hymnId, hasAudio = true) => {
-  // This would typically update the database/storage
-  // For now, just return the hymn with updated audio status
-  const hymn = getHymnById(hymnId);
-  if (hymn) {
-    return { ...hymn, hasAudio };
-  }
+  console.warn('⚠️ setHymnAudioAvailable() is deprecated.');
   return null;
 };

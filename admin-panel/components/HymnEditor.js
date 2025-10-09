@@ -1,14 +1,44 @@
 import { useState, useEffect } from 'react';
 import { Save, X, Plus, Trash2, Music, FileText } from 'lucide-react';
 
-const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
+const HymnEditor = ({ hymn, isOpen, onClose, onSave, dbThemes = [] }) => {
   const [editedHymn, setEditedHymn] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState({});
+  const [showThemeDropdown, setShowThemeDropdown] = useState(false);
 
   useEffect(() => {
     if (hymn) {
-      setEditedHymn({ ...hymn });
+      // Ensure proper field mapping from database
+      const mappedHymn = {
+        ...hymn,
+        // Map database fields to expected format
+        audioFile: hymn.audioFile || hymn.audio_file || hymn.audio_file_name || '',
+        hasAudio: hymn.hasAudio || hymn.has_audio || false,
+        hasChorus: hymn.hasChorus || hymn.has_chorus || false,
+        featured: hymn.featured || false,
+        // Ensure chorus object exists if hasChorus is true
+        chorus: (hymn.hasChorus || hymn.has_chorus) ? (hymn.chorus || { text: '' }) : null,
+        // Ensure themes is an array
+        themes: Array.isArray(hymn.themes) ? hymn.themes : (hymn.themes ? hymn.themes.split(',').map(t => t.trim()) : [])
+      };
+      
+      // Debug: Log the mapped hymn data
+          console.log('🎵 Mapped hymn data:', {
+            hasChorus: mappedHymn.hasChorus,
+            chorus: mappedHymn.chorus,
+            chorusText: mappedHymn.chorus?.text,
+            author: mappedHymn.author,
+            composer: mappedHymn.composer,
+            key: mappedHymn.key,
+            meter: mappedHymn.meter,
+            scripture: mappedHymn.scripture,
+            language: mappedHymn.language,
+            year: mappedHymn.year,
+            fullMappedHymn: mappedHymn
+          });
+      
+      setEditedHymn(mappedHymn);
       setErrors({});
     }
   }, [hymn]);
@@ -52,7 +82,31 @@ const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
   };
 
   const handleFieldChange = (field, value) => {
-    setEditedHymn(prev => ({ ...prev, [field]: value }));
+    setEditedHymn(prev => {
+      const updated = { ...prev, [field]: value };
+      
+      // Handle hasChorus changes
+      if (field === 'hasChorus') {
+        if (value && !updated.chorus) {
+          // If hasChorus is being set to true, ensure chorus object exists
+          updated.chorus = { text: '' };
+        } else if (!value) {
+          // If hasChorus is being set to false, clear the chorus
+          updated.chorus = null;
+        }
+      }
+      
+      // Auto-generate audio file name when hasAudio is checked
+      if (field === 'hasAudio' && value && !updated.audioFile) {
+        const collection = updated.collection || 'LIS';
+        const number = updated.number || '001';
+        const title = updated.title ? updated.title.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_') : 'Unknown';
+        updated.audioFile = `${collection}_${number.padStart(3, '0')}_${title}.mp3`;
+        console.log('🎵 Auto-generated audio file name:', updated.audioFile);
+      }
+      
+      return updated;
+    });
     validateField(field, value);
   };
 
@@ -85,12 +139,20 @@ const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
   const handleChorusChange = (field, value) => {
     setEditedHymn(prev => ({
       ...prev,
-      chorus: { ...prev.chorus, [field]: value }
+      chorus: { ...(prev.chorus || {}), [field]: value }
     }));
   };
 
   const handleThemeChange = (themes) => {
-    setEditedHymn(prev => ({ ...prev, themes }));
+    // Handle both string input and array input
+    let themeArray;
+    if (typeof themes === 'string') {
+      // Split by comma and clean up
+      themeArray = themes.split(',').map(t => t.trim()).filter(t => t.length > 0);
+    } else {
+      themeArray = themes;
+    }
+    setEditedHymn(prev => ({ ...prev, themes: themeArray }));
   };
 
   const handleSave = async () => {
@@ -108,6 +170,21 @@ const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
       alert('Please fix all validation errors before saving');
       return;
     }
+
+    // Debug: Log the chorus data before saving
+        console.log('🎵 Saving hymn with all data:', {
+          hasChorus: editedHymn.hasChorus,
+          chorus: editedHymn.chorus,
+          chorusText: editedHymn.chorus?.text,
+          author: editedHymn.author,
+          composer: editedHymn.composer,
+          key: editedHymn.key,
+          meter: editedHymn.meter,
+          scripture: editedHymn.scripture,
+          language: editedHymn.language,
+          year: editedHymn.year,
+          fullEditedHymn: editedHymn
+        });
 
     setIsSaving(true);
     try {
@@ -232,6 +309,58 @@ const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Author
+                </label>
+                <input
+                  type="text"
+                  value={editedHymn.author || ''}
+                  onChange={(e) => handleFieldChange('author', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Author of the hymn text"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Key
+                </label>
+                <input
+                  type="text"
+                  value={editedHymn.key || ''}
+                  onChange={(e) => handleFieldChange('key', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Musical key (e.g., C, G, F#)"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Meter
+                </label>
+                <input
+                  type="text"
+                  value={editedHymn.meter || ''}
+                  onChange={(e) => handleFieldChange('meter', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Musical meter (e.g., 4/4, 3/4, 6/8)"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Scripture
+                </label>
+                <input
+                  type="text"
+                  value={editedHymn.scripture || ''}
+                  onChange={(e) => handleFieldChange('scripture', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Bible references (e.g., John 3:16, Psalm 23)"
+                />
+              </div>
             </div>
 
             {/* Themes and Audio */}
@@ -239,16 +368,70 @@ const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
               <h3 className="text-lg font-semibold text-gray-900">Themes & Audio</h3>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Themes (comma-separated)
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Themes {dbThemes.length > 0 && <span className="text-xs text-gray-500">({dbThemes.length} available)</span>}
                 </label>
-                <input
-                  type="text"
-                  value={Array.isArray(editedHymn.themes) ? editedHymn.themes.join(', ') : ''}
-                  onChange={(e) => handleThemeChange(e.target.value.split(',').map(t => t.trim()).filter(t => t))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Worship, Praise, Love"
-                />
+                
+                {/* Selected Themes */}
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {editedHymn.themes && editedHymn.themes.length > 0 ? (
+                    editedHymn.themes.map((theme, index) => {
+                      const dbTheme = dbThemes.find(t => t.name === theme);
+                      return (
+                        <span
+                          key={index}
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium text-white"
+                          style={{ backgroundColor: dbTheme?.color || '#6B7280' }}
+                        >
+                          {dbTheme?.display_name || theme}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newThemes = editedHymn.themes.filter((_, i) => i !== index);
+                              handleThemeChange(newThemes);
+                            }}
+                            className="ml-1 hover:bg-white/20 rounded-full p-0.5"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      );
+                    })
+                  ) : (
+                    <span className="text-sm text-gray-400 italic">No themes selected</span>
+                  )}
+                </div>
+
+                {/* Theme Dropdown */}
+                {dbThemes.length > 0 ? (
+                  <select
+                    onChange={(e) => {
+                      if (e.target.value && !editedHymn.themes?.includes(e.target.value)) {
+                        const newThemes = [...(editedHymn.themes || []), e.target.value];
+                        handleThemeChange(newThemes);
+                      }
+                      e.target.value = ''; // Reset selection
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="">+ Add theme...</option>
+                    {dbThemes
+                      .filter(theme => !editedHymn.themes?.includes(theme.name))
+                      .map(theme => (
+                        <option key={theme.id} value={theme.name}>
+                          {theme.display_name}
+                        </option>
+                      ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={Array.isArray(editedHymn.themes) ? editedHymn.themes.join(', ') : ''}
+                    onChange={(e) => handleThemeChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="worship, prayer, love (comma-separated)"
+                  />
+                )}
               </div>
 
               <div>
@@ -291,6 +474,16 @@ const HymnEditor = ({ hymn, isOpen, onClose, onSave }) => {
                     className="mr-2"
                   />
                   <span className="text-sm font-medium text-gray-700">Has Audio</span>
+                </label>
+
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={editedHymn.featured || false}
+                    onChange={(e) => handleFieldChange('featured', e.target.checked)}
+                    className="mr-2"
+                  />
+                  <span className="text-sm font-medium text-gray-700">⭐ Featured</span>
                 </label>
               </div>
 

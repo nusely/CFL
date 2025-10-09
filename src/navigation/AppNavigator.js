@@ -3,6 +3,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialIcons } from '@expo/vector-icons';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Import screens
 import SplashScreen from '../screens/SplashScreen';
@@ -15,8 +17,12 @@ import SearchScreen from '../screens/SearchScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import LISHymnsScreen from '../screens/LISHymnsScreen';
 import TABHymnsScreen from '../screens/TABHymnsScreen';
+import HymnBCollectionScreen from '../screens/HymnBCollectionScreen';
+import OthersCollectionScreen from '../screens/OthersCollectionScreen';
 import SpotifyAudioHymnsScreen from '../screens/SpotifyAudioHymnsScreen';
 import OfflineSettingsScreen from '../screens/OfflineSettingsScreen';
+import UserProfileScreen from '../screens/UserProfileScreen';
+import PlaylistDetailScreen from '../screens/PlaylistDetailScreen';
 
 // Import theme
 import { theme } from '../styles/theme';
@@ -26,6 +32,8 @@ const Tab = createBottomTabNavigator();
 
 // Tab Navigator
 const TabNavigator = () => {
+  const insets = useSafeAreaInsets();
+  
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -38,6 +46,8 @@ const TabNavigator = () => {
             iconName = 'search';
           } else if (route.name === 'Favorites') {
             iconName = 'favorite';
+          } else if (route.name === 'Audios') {
+            iconName = 'music-note';
           } else if (route.name === 'Settings') {
             iconName = 'settings';
           }
@@ -50,9 +60,9 @@ const TabNavigator = () => {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
           borderTopWidth: 1,
-          paddingBottom: 8,
-          paddingTop: 3,
-          height: 50,
+          paddingBottom: Platform.OS === 'android' ? insets.bottom + 8 : 8,
+          paddingTop: 8,
+          height: Platform.OS === 'android' ? 65 + insets.bottom : 65,
         },
         tabBarLabelStyle: {
           fontSize: 12,
@@ -93,6 +103,14 @@ const TabNavigator = () => {
         options={{ 
           title: 'Favourites',
           headerTitle: 'Favorite Hymns'
+        }}
+      />
+      <Tab.Screen 
+        name="Audios" 
+        component={SpotifyAudioHymnsScreen}
+        options={{ 
+          title: 'Audios',
+          headerTitle: 'Audio Hymns'
         }}
       />
       <Tab.Screen 
@@ -198,6 +216,44 @@ const AppNavigator = () => {
           }}
         />
         <Stack.Screen 
+          name="HymnBCollection" 
+          component={HymnBCollectionScreen}
+          options={{
+            title: 'Hymn B',
+            headerBackTitle: 'Back',
+            headerStyle: {
+              backgroundColor: '#9C27B0',
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+            headerTintColor: '#FFFFFF',
+            headerTitleStyle: {
+              fontWeight: 'bold',
+              fontSize: 18,
+              color: '#FFFFFF',
+            },
+          }}
+        />
+        <Stack.Screen 
+          name="OthersCollection" 
+          component={OthersCollectionScreen}
+          options={{
+            title: 'Other Hymns',
+            headerBackTitle: 'Back',
+            headerStyle: {
+              backgroundColor: '#FF9800',
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+            headerTintColor: '#FFFFFF',
+            headerTitleStyle: {
+              fontWeight: 'bold',
+              fontSize: 18,
+              color: '#FFFFFF',
+            },
+          }}
+        />
+        <Stack.Screen 
           name="SpotifyAudioHymns" 
           component={SpotifyAudioHymnsScreen}
           options={{
@@ -224,6 +280,23 @@ const AppNavigator = () => {
             headerBackTitle: 'Back',
           }}
         />
+        <Stack.Screen 
+          name="UserProfile" 
+          component={UserProfileScreen}
+          options={{
+            title: 'Profile',
+            headerBackTitle: 'Back',
+          }}
+        />
+        {/* Playlist Detail Screen */}
+        <Stack.Screen 
+          name="PlaylistDetail" 
+          component={PlaylistDetailScreen} 
+          options={{
+            headerShown: false,
+          }}
+        />
+
       </Stack.Navigator>
     </NavigationContainer>
   );

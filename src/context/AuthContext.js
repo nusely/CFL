@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SupabaseService from '../services/SupabaseService';
+import UserDataService from '../services/UserDataService';
+import { supabase } from '../config/supabase';
 
 const AuthContext = createContext();
 
@@ -12,6 +14,28 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     // Check for existing session on mount
     checkUser();
+
+    // Listen to auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        console.log('🔄 Auth state changed:', event, session?.user?.email);
+        
+        if (session?.user) {
+          setUser(session.user);
+          setSession(session);
+          console.log('✅ User authenticated:', session.user.email);
+        } else {
+          setUser(null);
+          setSession(null);
+          console.log('ℹ️ User signed out');
+        }
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const checkUser = async () => {
@@ -34,11 +58,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const signUp = async (email, password) => {
+  const signUp = async (email, password, firstName, lastName) => {
     try {
       setLoading(true);
       
-      const { data, error } = await SupabaseService.signUp(email, password);
+      const { data, error } = await SupabaseService.signUp(email, password, firstName, lastName);
       
       if (error) {
         throw new Error(error.message || 'Sign up failed');
@@ -74,8 +98,7 @@ export const AuthProvider = ({ children }) => {
       }
       
       if (data.user) {
-        setUser(data.user);
-        setSession(data.session);
+        // Auth state listener will handle setting user and session
         console.log('✅ User signed in:', data.user.email);
         
         // Store session info
@@ -108,6 +131,10 @@ export const AuthProvider = ({ children }) => {
       
       // Clear stored session info
       await AsyncStorage.removeItem('user_email');
+      
+      // Clear all user data (but keep local cache for guest mode)
+      console.log('🔄 Clearing user data after logout...');
+      await UserDataService.clearAllData();
       
       console.log('✅ User signed out');
       

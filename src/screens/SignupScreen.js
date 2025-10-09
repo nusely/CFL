@@ -14,10 +14,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import EmailVerificationService from '../services/EmailVerificationService';
 import { theme } from '../styles/theme';
 
 const SignupScreen = ({ navigation }) => {
   const { signUp, loading } = useAuth();
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -25,7 +28,7 @@ const SignupScreen = ({ navigation }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleSignup = async () => {
-    if (!email || !password || !confirmPassword) {
+    if (!firstName || !lastName || !email || !password || !confirmPassword) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
@@ -40,12 +43,15 @@ const SignupScreen = ({ navigation }) => {
       return;
     }
 
-    const result = await signUp(email, password);
+    const result = await signUp(email, password, firstName, lastName);
     
     if (result.success) {
+      // Send verification email
+      const verificationResult = await EmailVerificationService.sendVerificationEmail(email);
+      
       Alert.alert(
         'Success',
-        'Account created successfully! Please check your email to verify your account.',
+        'Account created successfully! Please check your email to verify your account before signing in.',
         [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
       );
     } else {
@@ -75,6 +81,32 @@ const SignupScreen = ({ navigation }) => {
 
           {/* Form */}
           <View style={styles.form}>
+            <View style={styles.inputContainer}>
+              <MaterialIcons name="person" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="First Name"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={firstName}
+                onChangeText={setFirstName}
+                autoCapitalize="words"
+                autoCorrect={false}
+              />
+            </View>
+
+            <View style={styles.inputContainer}>
+              <MaterialIcons name="person" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Last Name"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={lastName}
+                onChangeText={setLastName}
+                autoCapitalize="words"
+                autoCorrect={false}
+              />
+            </View>
+
             <View style={styles.inputContainer}>
               <MaterialIcons name="email" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
               <TextInput

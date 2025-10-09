@@ -6,7 +6,7 @@ const AUDIO_CONFIG = {
   LOCAL_SERVER: 'http://192.168.1.100:3000', // Replace with your actual IP
   
   // For production - Cloudflare R2 + CDN
-  CLOUDFLARE_CDN: 'https://audio.cflhymns.batistasimons.com', // Custom domain for R2 bucket
+  CLOUDFLARE_CDN: 'https://audio.cflhymnal.com', // Custom domain for R2 bucket
   CLOUDFLARE_R2_PUBLIC: 'https://pub-7e0a7d17da574b2ca0aba613f88a675b.r2.dev', // Fallback R2 public URL
   
   // Legacy AWS S3 + CloudFront (deprecated - use Cloudflare R2 instead)
@@ -16,7 +16,7 @@ const AUDIO_CONFIG = {
   FIREBASE_STORAGE: 'https://firebasestorage.googleapis.com/v0/b/your-project.appspot.com/o/audio',
   
   // Current environment
-  ENVIRONMENT: 'cloudflare', // 'development' | 'production' | 'cloudflare'
+  ENVIRONMENT: 'cloudflare', // 'development' | 'production' | 'cloudflare' | 'cloudflare-r2'
 };
 
 class AudioManagementService {
@@ -50,9 +50,33 @@ class AudioManagementService {
       throw new Error('Invalid hymn object');
     }
 
+    // Check if audioUrl is already a full URL (from database)
+    if (hymn.audioUrl && (hymn.audioUrl.startsWith('http://') || hymn.audioUrl.startsWith('https://'))) {
+      console.log('🎵 Using existing audioUrl (full URL):', hymn.audioUrl);
+      return hymn.audioUrl;
+    }
+
+    // Check if audioFile is already a full URL
+    if (hymn.audioFile && (hymn.audioFile.startsWith('http://') || hymn.audioFile.startsWith('https://'))) {
+      console.log('🎵 Using existing audioFile (full URL):', hymn.audioFile);
+      return hymn.audioFile;
+    }
+
     // Generate audio filename based on hymn
     const audioFileName = this.generateAudioFileName(hymn);
-    return `${this.baseUrl}/${audioFileName}`;
+    const fullUrl = `${this.baseUrl}/${audioFileName}`;
+    
+    console.log('🎵 Audio URL generation:', {
+      hymnId: hymn.id,
+      hymnTitle: hymn.title,
+      audioFile: hymn.audioFile,
+      audioUrl: hymn.audioUrl,
+      generatedFileName: audioFileName,
+      baseUrl: this.baseUrl,
+      fullUrl: fullUrl
+    });
+    
+    return fullUrl;
   }
 
   /**
@@ -61,11 +85,19 @@ class AudioManagementService {
    * @returns {string} Audio filename
    */
   generateAudioFileName(hymn) {
-    // Format: {collection}_{number}_{title}.mp3
+    // Use audioFile field if available, otherwise generate from hymn data
+    if (hymn.audioFile && hymn.audioFile.trim()) {
+      console.log('🎵 Using existing audioFile:', hymn.audioFile);
+      return hymn.audioFile;
+    }
+    
+    // Fallback: Format: {collection}_{number}_{title}.mp3
     const collection = hymn.collection || 'LIS';
     const number = hymn.number || '001';
     const title = this.sanitizeFileName(hymn.title);
-    return `${collection}_${number.padStart(3, '0')}_${title}.mp3`;
+    const generatedName = `${collection}_${number.padStart(3, '0')}_${title}.mp3`;
+    console.log('🎵 Generated audioFile:', generatedName);
+    return generatedName;
   }
 
   /**

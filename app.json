@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "scheme": "cflhymnal",
     "icon": "./assets/icons.png",
     "splash": {
       "resizeMode": "contain",
@@ -16,18 +17,42 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.cfl.hymnal"
+      "bundleIdentifier": "com.cfl.hymnal",
+      "backgroundModes": ["audio"]
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#FF6B6B"
       },
       "package": "com.cfl.hymnal",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "*.cflhymnal.com",
+              "pathPrefix": "/"
+            },
+            {
+              "scheme": "cflhymnal"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "statusBarStyle": "dark-content",
       "statusBarBackgroundColor": "#FFFFFF",
       "enableProguardInReleaseBuilds": true,
       "enableSeparateBuildPerCPUArchitecture": true,
-      "universalApk": false
+      "universalApk": false,
+      "permissions": ["WAKE_LOCK", "FOREGROUND_SERVICE"],
+      "navigationBar": {
+        "visible": true,
+        "backgroundColor": "#FFFFFF"
+      },
+      "softwareKeyboardLayoutMode": "pan"
     },
     "plugins": [
       "expo-font"

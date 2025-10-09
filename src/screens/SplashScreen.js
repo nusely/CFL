@@ -7,13 +7,15 @@ import {
   Dimensions,
   StatusBar,
 } from 'react-native';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
+import { useAuth } from '../context/AuthContext';
 import { theme } from '../styles/theme';
 
 const { width, height } = Dimensions.get('window');
 
 const SplashScreen = ({ navigation }) => {
-  const { isLoading } = useHymn();
+  const { isLoading } = useHymns();
+  const { user, loading: authLoading } = useAuth();
   const fadeAnim = new Animated.Value(0);
   const scaleAnim = new Animated.Value(0.8);
 
@@ -33,24 +35,34 @@ const SplashScreen = ({ navigation }) => {
       }),
     ]).start();
 
-    // Navigate to main screen after loading
+    // Navigate based on authentication state
     const timer = setTimeout(() => {
-      if (!isLoading) {
-        navigation.replace('Login');
+      if (!isLoading && !authLoading) {
+        if (user) {
+          // User is logged in, go to main app
+          navigation.replace('Main');
+        } else {
+          // User is not logged in, go to login
+          navigation.replace('Login');
+        }
       }
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [isLoading]);
+  }, [isLoading, authLoading, user]);
 
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && !authLoading) {
       const timer = setTimeout(() => {
-        navigation.replace('Login');
+        if (user) {
+          navigation.replace('Main');
+        } else {
+          navigation.replace('Login');
+        }
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [isLoading]);
+  }, [isLoading, authLoading, user]);
 
   return (
     <View style={styles.container}>

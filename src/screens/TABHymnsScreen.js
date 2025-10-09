@@ -11,22 +11,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
-import { getHymnsByCollection } from '../data';
+// Data now comes from Supabase via useHymns() context
 
 const TABHymnsScreen = ({ navigation }) => {
-  const { favorites, recent, isLoading } = useHymn();
+  const { hymns: allHymns, favorites, recent, isLoading } = useHymns();
   const [refreshing, setRefreshing] = useState(false);
   const [hymns, setHymns] = useState([]);
 
   useEffect(() => {
     loadHymns();
-  }, []);
+  }, [allHymns]);
 
   const loadHymns = () => {
-    const tabHymns = getHymnsByCollection('TAB');
+    // Filter TAB hymns from Supabase data
+    const tabHymns = allHymns.filter(h => h.collection === 'TAB');
     setHymns(tabHymns);
   };
 

@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
+import { useAuth } from '../context/AuthContext';
 import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 import SearchHymnCard from '../components/SearchHymnCard';
@@ -22,9 +23,12 @@ import SearchService from '../services/SearchService';
 import SearchSuggestions from '../components/SearchSuggestions';
 import LoadingSpinner from '../components/LoadingSpinner';
 import FadeInView from '../components/FadeInView';
+import { SearchResultSkeleton } from '../components/SkeletonLoader';
+import { EmptyState } from '../components/ErrorBoundary';
 
 const SearchScreen = ({ navigation }) => {
-  const { hymns } = useHymn();
+  const { hymns } = useHymns();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -43,14 +47,18 @@ const SearchScreen = ({ navigation }) => {
     return searchResults;
   }, [searchResults]);
 
-  // Load recent searches on component mount
+  // Load recent searches on component mount - only for logged-in users
   useEffect(() => {
     const loadRecentSearches = async () => {
-      const recent = await SearchService.getRecentSearches();
-      setRecentSearches(recent);
+      if (user) {
+        const recent = await SearchService.getRecentSearches();
+        setRecentSearches(recent);
+      } else {
+        setRecentSearches([]); // Clear recent searches for guests
+      }
     };
     loadRecentSearches();
-  }, []);
+  }, [user]); // Re-run when user changes
 
   // Enhanced search functionality
   const performSearch = async (query, currentFilters) => {
@@ -63,8 +71,8 @@ const SearchScreen = ({ navigation }) => {
       const stats = SearchService.getSearchStats(hymns, query, currentFilters);
       setSearchStats(stats);
       
-      // Only save meaningful searches (3+ characters) to recent searches
-      if (query && query.trim().length >= 3) {
+      // Only save meaningful searches (3+ characters) to recent searches - for logged-in users only
+      if (user && query && query.trim().length >= 3) {
         await SearchService.saveRecentSearch(query.trim(), results);
         // Reload recent searches after saving
         const updatedRecent = await SearchService.getRecentSearches();
@@ -101,8 +109,8 @@ const SearchScreen = ({ navigation }) => {
     setSearchQuery(text);
     debouncedSearch(text, filters);
     
-    // Load search suggestions
-    if (text.length >= 2 || text.length === 0) {
+    // Load search suggestions - only for logged-in users
+    if (user && (text.length >= 2 || text.length === 0)) {
       setIsLoadingSuggestions(true);
       setShowSuggestions(true);
       
@@ -235,7 +243,8 @@ const SearchScreen = ({ navigation }) => {
             Start typing to search hymns by title, number, author, lyrics, or themes
           </Text>
           
-          {recentSearches.length > 0 && (
+          {/* Recent Searches - Only for logged-in users */}
+          {user && recentSearches.length > 0 && (
             <View style={styles.recentSearchesContainer}>
               <Text style={styles.recentSearchesTitle}>Recent Searches</Text>
               {recentSearches.map((search, index) => (
@@ -332,15 +341,18 @@ const SearchScreen = ({ navigation }) => {
           </View>
         )}
 
-        {/* Search Suggestions */}
-        <SearchSuggestions
-          suggestions={searchSuggestions}
-          onSuggestionPress={handleSuggestionPress}
-          onClearHistory={handleClearRecentSearches}
-          visible={showSuggestions && (searchSuggestions.length > 0 || isLoadingSuggestions)}
-        />
+        {/* Search Suggestions - Only for logged-in users */}
+        {user && (
+          <SearchSuggestions
+            suggestions={searchSuggestions}
+            onSuggestionPress={handleSuggestionPress}
+            onClearHistory={handleClearRecentSearches}
+            visible={showSuggestions && (searchSuggestions.length > 0 || isLoadingSuggestions)}
+          />
+        )}
         
-        {isLoadingSuggestions && (
+        {/* Suggestions Loading - Only for logged-in users */}
+        {user && isLoadingSuggestions && (
           <View style={styles.suggestionsLoading}>
             <LoadingSpinner size="small" />
             <Text style={styles.suggestionsLoadingText}>Loading suggestions...</Text>

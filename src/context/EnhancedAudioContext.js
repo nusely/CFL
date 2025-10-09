@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
-// import { Audio } from 'expo-av';
+import { Audio } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import LocalAnalyticsService from '../services/LocalAnalyticsService';
 import AudioManagementService from '../services/AudioManagementService';
+import SupabaseService from '../services/SupabaseService';
+import InteractionTrackingService from '../services/InteractionTrackingService';
 
 const AudioContext = createContext();
 
@@ -26,7 +28,7 @@ export const AudioProvider = ({ children }) => {
   const [playbackDuration, setPlaybackDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1.0);
   const [volume, setVolume] = useState(1.0);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true); // Default to muted
   
   // Download state
   const [isDownloading, setIsDownloading] = useState(false);
@@ -46,7 +48,9 @@ export const AudioProvider = ({ children }) => {
   const audioRef = useRef(null);
 
   useEffect(() => {
+    initializeAudio();
     loadDownloadedAudios();
+    loadPlayQueue();
     return () => {
       if (positionUpdateInterval.current) {
         clearInterval(positionUpdateInterval.current);
@@ -57,6 +61,23 @@ export const AudioProvider = ({ children }) => {
     };
   }, []);
 
+  // Initialize audio for background playback
+  const initializeAudio = async () => {
+    try {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        staysActiveInBackground: true,
+        playsInSilentModeIOS: true,
+        shouldDuckAndroid: true,
+        playThroughEarpieceAndroid: false,
+        // Remove problematic interruption modes for now
+      });
+      console.log('✅ Audio mode set for background playback');
+    } catch (error) {
+      console.error('Failed to set audio mode:', error);
+    }
+  };
+
   // Load downloaded audios from storage
   const loadDownloadedAudios = async () => {
     try {
@@ -66,6 +87,35 @@ export const AudioProvider = ({ children }) => {
       }
     } catch (error) {
       console.error('Failed to load downloaded audios:', error);
+    }
+  };
+
+  // Load play queue from storage
+  const loadPlayQueue = async () => {
+    try {
+      // Try to load from Supabase first if user is authenticated
+      const { user } = await SupabaseService.getCurrentUser();
+      if (user) {
+        try {
+          const playlist = await SupabaseService.getUserPlaylist(user.id);
+          if (playlist && playlist.length > 0) {
+            setPlayQueue(playlist);
+            console.log(`✅ Loaded ${playlist.length} hymns from Supabase playlist`);
+            return;
+          }
+        } catch (error) {
+          console.warn('⚠️ Failed to load from Supabase playlist:', error.message);
+        }
+      }
+      
+      // Fallback to local storage
+      const queue = await AsyncStorage.getItem('playQueue');
+      if (queue) {
+        setPlayQueue(JSON.parse(queue));
+        console.log(`✅ Loaded playlist from local storage`);
+      }
+    } catch (error) {
+      console.error('Failed to load play queue:', error);
     }
   };
 
@@ -113,6 +163,9 @@ export const AudioProvider = ({ children }) => {
       setIsLoading(true);
       setError(null);
 
+      // Extract audioFileId from options if provided (for multi-audio tracking)
+      const audioFileId = options.audioFileId || hymn.audioFileId || null;
+
       // Stop current audio
       if (audioRef.current) {
         await audioRef.current.unloadAsync();
@@ -159,6 +212,17 @@ export const AudioProvider = ({ children }) => {
 
       // Track play event for analytics
       await LocalAnalyticsService.trackPlay(hymn.id);
+      
+      // Track play in Supabase for admin analytics
+      try {
+        const { supabase } = await import('../config/supabase');
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await InteractionTrackingService.trackPlay(user.id, hymn.id, audioFileId);
+        }
+      } catch (error) {
+        console.log('⚠️ Could not track play to Supabase:', error.message);
+      }
 
       // Start position tracking
       startPositionTracking();
@@ -335,8 +399,26 @@ export const AudioProvider = ({ children }) => {
   };
 
   // Add hymn to queue
-  const addToQueue = (hymn) => {
-    setPlayQueue(prev => [...prev, hymn]);
+  const addToQueue = async (hymn) => {
+    const newQueue = [...playQueue, hymn];
+    setPlayQueue(newQueue);
+    
+    // Save to Supabase if user is authenticated
+    try {
+      const { user } = await SupabaseService.getCurrentUser();
+      if (user) {
+        await SupabaseService.addToPlaylist(user.id, hymn.id);
+        console.log('✅ Added to playlist in Supabase');
+      } else {
+        // Save to local storage if not authenticated
+        await AsyncStorage.setItem('playQueue', JSON.stringify(newQueue));
+        console.log('✅ Added to local playlist');
+      }
+    } catch (error) {
+      console.warn('⚠️ Failed to save to playlist:', error.message);
+      // Still continue with local storage
+      await AsyncStorage.setItem('playQueue', JSON.stringify(newQueue));
+    }
   };
 
   // Remove hymn from queue
@@ -362,12 +444,15 @@ export const AudioProvider = ({ children }) => {
       const fileName = `hymn_${hymn.id}.mp3`;
       const localUri = `${FileSystem.documentDirectory}${fileName}`;
       
-      const downloadResult = await FileSystem.downloadAsync(
+      // Use createDownloadResumable instead of deprecated downloadAsync
+      const downloadResumable = FileSystem.createDownloadResumable(
         hymn.audioFile,
         localUri
       );
 
-      if (downloadResult.status === 200) {
+      const downloadResult = await downloadResumable.downloadAsync();
+
+      if (downloadResult && downloadResult.uri) {
         const newDownloadedAudios = {
           ...downloadedAudios,
           [hymn.id]: downloadResult.uri

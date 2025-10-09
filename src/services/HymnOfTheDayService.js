@@ -9,13 +9,19 @@ class HymnOfTheDayService {
   // Generate a consistent hymn of the day based on the current date
   async getHymnOfTheDay(hymns) {
     try {
+      // Safety check - return null if no hymns or empty array
+      if (!hymns || hymns.length === 0) {
+        console.log('No hymns available for hymn of the day');
+        return null;
+      }
+
       const today = new Date().toDateString();
       const storedDate = await AsyncStorage.getItem(this.LAST_UPDATE_KEY);
       
       // If we already have today's hymn, return it
       if (storedDate === today) {
         const storedHymnId = await AsyncStorage.getItem(this.HYMN_OF_THE_DAY_KEY);
-        const hymn = hymns.find(h => h.id.toString() === storedHymnId);
+        const hymn = hymns.find(h => h && h.id && h.id.toString() === storedHymnId);
         if (hymn) {
           return hymn;
         }
@@ -24,9 +30,11 @@ class HymnOfTheDayService {
       // Generate new hymn of the day
       const hymnOfTheDay = this.generateHymnOfTheDay(hymns, today);
       
-      // Store for today
-      await AsyncStorage.setItem(this.HYMN_OF_THE_DAY_KEY, hymnOfTheDay.id.toString());
-      await AsyncStorage.setItem(this.LAST_UPDATE_KEY, today);
+      // Store for today (only if hymn has valid ID)
+      if (hymnOfTheDay && hymnOfTheDay.id) {
+        await AsyncStorage.setItem(this.HYMN_OF_THE_DAY_KEY, hymnOfTheDay.id.toString());
+        await AsyncStorage.setItem(this.LAST_UPDATE_KEY, today);
+      }
       
       return hymnOfTheDay;
     } catch (error) {
@@ -38,6 +46,11 @@ class HymnOfTheDayService {
 
   // Generate a consistent hymn based on date
   generateHymnOfTheDay(hymns, dateString) {
+    // Safety check
+    if (!hymns || hymns.length === 0) {
+      return null;
+    }
+    
     // Use date string as seed for consistent selection
     const seed = this.stringToSeed(dateString);
     const randomIndex = seed % hymns.length;
@@ -57,12 +70,18 @@ class HymnOfTheDayService {
 
   // Get a completely random hymn (for shuffle button)
   getRandomHymn(hymns) {
+    if (!hymns || hymns.length === 0) {
+      return null;
+    }
     const randomIndex = Math.floor(Math.random() * hymns.length);
     return hymns[randomIndex];
   }
 
   // Get multiple random hymns for suggestions
   getRandomHymns(hymns, count = 5) {
+    if (!hymns || hymns.length === 0) {
+      return [];
+    }
     const shuffled = [...hymns].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, count);
   }

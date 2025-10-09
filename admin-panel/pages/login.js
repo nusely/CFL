@@ -27,18 +27,14 @@ export default function Login() {
         localStorage.setItem('cfl_admin_session', JSON.stringify({
           id: user.id,
           email: user.email,
-          name: user.name,
+          name: user.name || user.email, // Use name if available, fallback to email
           role: user.role,
           timestamp: new Date().toISOString(),
-          passwordChangeRequired: user.password_change_required || false
+          passwordChangeRequired: false // We don't have password_change_required field
         }));
 
-        // Redirect to password change if required
-        if (user.password_change_required) {
-          router.push('/?changePassword=true');
-        } else {
-          router.push('/');
-        }
+        // Redirect to dashboard (no password change required in new schema)
+        router.push('/');
       } else {
         setError(result.error || 'Invalid email or password');
       }

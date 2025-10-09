@@ -150,7 +150,11 @@ const BulkUploadModal = ({ isOpen, onClose, onUpload }) => {
         "number": "1",
         "collection": "LIS",
         "language": "English",
+        "author": "Jane Smith",
         "composer": "John Doe",
+        "key": "C",
+        "meter": "4/4",
+        "scripture": "Psalm 23:1-3",
         "year": "2023",
         "themes": ["Worship", "Praise"],
         "mood": "worship",
@@ -169,7 +173,8 @@ const BulkUploadModal = ({ isOpen, onClose, onUpload }) => {
           "text": "This is the chorus of the hymn (optional)..."
         },
         "hasAudio": false,
-        "audioFile": ""
+        "audioFile": "",
+        "audioUrl": ""
       }
     ];
 
@@ -212,7 +217,7 @@ const BulkUploadModal = ({ isOpen, onClose, onUpload }) => {
             <div className="text-xs text-blue-700 mb-3 space-y-1">
               <p><strong>Valid Collections:</strong> LIS, TAB, HYMN_B, OTHERS (must be uppercase)</p>
               <p><strong>Required Fields:</strong> title, number, collection</p>
-              <p><strong>Optional Fields:</strong> composer, year, themes, verses, chorus, hasAudio</p>
+              <p><strong>Optional Fields:</strong> author, composer, key, meter, scripture, language, year, themes, verses, chorus, hasAudio, audioFile, audioUrl</p>
             </div>
             <button
               onClick={downloadTemplate}

@@ -8,8 +8,9 @@ import {
   RefreshControl,
   StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
 import SectionHeader from '../components/SectionHeader';
@@ -18,9 +19,8 @@ const FavoritesScreen = ({ navigation }) => {
   const { 
     hymns, 
     favorites, 
-    isLoading, 
-    getFavoriteHymns
-  } = useHymn();
+    isLoading,
+  } = useHymns();
   
   const [refreshing, setRefreshing] = useState(false);
   const [favoriteHymns, setFavoriteHymns] = useState([]);
@@ -30,7 +30,8 @@ const FavoritesScreen = ({ navigation }) => {
   }, [favorites, hymns]);
 
   const loadFavorites = () => {
-    const favoriteHymnsList = getFavoriteHymns();
+    // Get hymns that are in favorites array
+    const favoriteHymnsList = hymns.filter(hymn => favorites.includes(hymn.id));
     setFavoriteHymns(favoriteHymnsList);
   };
 
@@ -69,7 +70,7 @@ const FavoritesScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" />
       
       <FlatList
@@ -89,7 +90,7 @@ const FavoritesScreen = ({ navigation }) => {
           />
         }
       />
-    </View>
+    </SafeAreaView>
   );
 };
 

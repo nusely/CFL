@@ -11,22 +11,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHymn } from '../context/SimpleHymnContext';
+import { useHymns } from '../context/SimpleHymnContext';
 import { theme } from '../styles/theme';
 import HymnCard from '../components/HymnCard';
-import { getHymnsByCollection } from '../data';
+// Data now comes from Supabase via useHymns() context
 
 const LISHymnsScreen = ({ navigation }) => {
-  const { favorites, recent, isLoading } = useHymn();
+  const { hymns: allHymns, favorites, recent, isLoading } = useHymns();
   const [refreshing, setRefreshing] = useState(false);
   const [hymns, setHymns] = useState([]);
 
   useEffect(() => {
     loadHymns();
-  }, []);
+  }, [allHymns]);
 
   const loadHymns = () => {
-    const lisHymns = getHymnsByCollection('LIS');
+    // Filter LIS hymns from Supabase data
+    const lisHymns = allHymns.filter(h => h.collection === 'LIS');
     setHymns(lisHymns);
   };
 
@@ -75,7 +76,7 @@ const LISHymnsScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar backgroundColor="#4CAF50" barStyle="light-content" translucent={false} />
+      <StatusBar backgroundColor="#10B981" barStyle="light-content" translucent={false} />
       
       <FlatList
         data={hymns}
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
   },
   headerOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(16, 185, 129, 0.8)',  // #10B981 with 80% opacity (LIS green)
     paddingHorizontal: 20,
     paddingVertical: 24,
     justifyContent: 'center',

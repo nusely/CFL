@@ -11,13 +11,17 @@ import { theme } from '../styles/theme';
 
 const { width } = Dimensions.get('window');
 
-const HymnCard = ({ hymn, onPress, isFavorite = false }) => {
+const HymnCard = ({ hymn, onPress, isFavorite = false, showAudioIndicator = false, isCurrentlyPlaying = false }) => {
   const getCategoryColor = (collection) => {
     switch (collection) {
       case 'LIS':
         return '#4CAF50'; // Green for LIS
       case 'TAB':
         return '#2196F3'; // Blue for TAB
+      case 'HYMN B':
+      case 'HYMN_B':
+        return '#9C27B0'; // Purple for HYMN B
+      case 'OTHERS':
       case 'Others':
         return '#FF9800'; // Orange for Others
       default:
@@ -31,6 +35,10 @@ const HymnCard = ({ hymn, onPress, isFavorite = false }) => {
         return 'book';
       case 'TAB':
         return 'auto-stories';
+      case 'HYMN B':
+      case 'HYMN_B':
+        return 'library-books';
+      case 'OTHERS':
       case 'Others':
         return 'library-music';
       default:
@@ -94,7 +102,16 @@ const HymnCard = ({ hymn, onPress, isFavorite = false }) => {
             {isFavorite && (
               <MaterialIcons name="favorite" size={20} color={theme.colors.primary} />
             )}
-            <MaterialIcons name="music-note" size={20} color={theme.colors.accent} />
+            {showAudioIndicator && hymn.hasAudio && (
+              <MaterialIcons 
+                name={isCurrentlyPlaying ? "pause-circle-filled" : "play-circle-filled"} 
+                size={20} 
+                color={isCurrentlyPlaying ? theme.colors.primary : theme.colors.accent} 
+              />
+            )}
+            {!showAudioIndicator && hymn.hasAudio && (
+              <MaterialIcons name="music-note" size={20} color={theme.colors.accent} />
+            )}
           </View>
         </View>
 
