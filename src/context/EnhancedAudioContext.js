@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { Audio } from 'expo-av';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import LocalAnalyticsService from '../services/LocalAnalyticsService';
@@ -178,7 +178,9 @@ export const AudioProvider = ({ children }) => {
       // Get audio file path
       let audioUri = hymn.audioFile;
       if (isAudioDownloaded(hymn.id)) {
-        audioUri = downloadedAudios[hymn.id];
+        // Handle both old format (string) and new format (object with uri)
+        const downloadData = downloadedAudios[hymn.id];
+        audioUri = typeof downloadData === 'string' ? downloadData : downloadData.uri;
       } else {
         // Generate audio URL using AudioManagementService
         try {
@@ -437,16 +439,21 @@ export const AudioProvider = ({ children }) => {
     try {
       setIsDownloading(true);
       
-      if (!hymn.audioFile) {
+      // Get the audio URL from audioUrl, audioFile, or audio_url
+      const audioUrl = hymn.audioUrl || hymn.audioFile || hymn.audio_url;
+      
+      if (!audioUrl) {
         throw new Error('No audio file available for this hymn');
       }
+
+      console.log('📥 Downloading audio from:', audioUrl);
 
       const fileName = `hymn_${hymn.id}.mp3`;
       const localUri = `${FileSystem.documentDirectory}${fileName}`;
       
       // Use createDownloadResumable instead of deprecated downloadAsync
       const downloadResumable = FileSystem.createDownloadResumable(
-        hymn.audioFile,
+        audioUrl,
         localUri
       );
 
@@ -455,18 +462,31 @@ export const AudioProvider = ({ children }) => {
       if (downloadResult && downloadResult.uri) {
         const newDownloadedAudios = {
           ...downloadedAudios,
-          [hymn.id]: downloadResult.uri
+          [hymn.id]: {
+            uri: downloadResult.uri,
+            hymn: {
+              id: hymn.id,
+              title: hymn.title,
+              number: hymn.number,
+              collection: hymn.collection,
+              hasAudio: true,
+              audioUrl: audioUrl,
+              audioFile: audioUrl,
+            },
+            downloadedAt: new Date().toISOString(),
+          }
         };
         
         setDownloadedAudios(newDownloadedAudios);
         await saveDownloadedAudios(newDownloadedAudios);
         
+        console.log('✅ Download complete:', hymn.title);
         Alert.alert('Download Complete', 'Audio downloaded for offline use');
       } else {
         throw new Error('Download failed');
       }
     } catch (error) {
-      console.error('Download error:', error);
+      console.error('❌ Download error:', error);
       Alert.alert('Download Error', `Failed to download audio: ${error.message}`);
     } finally {
       setIsDownloading(false);
@@ -477,7 +497,11 @@ export const AudioProvider = ({ children }) => {
   const deleteDownloadedAudio = async (hymnId) => {
     try {
       if (downloadedAudios[hymnId]) {
-        await FileSystem.deleteAsync(downloadedAudios[hymnId]);
+        // Handle both old format (string) and new format (object with uri)
+        const downloadData = downloadedAudios[hymnId];
+        const fileUri = typeof downloadData === 'string' ? downloadData : downloadData.uri;
+        
+        await FileSystem.deleteAsync(fileUri);
         
         const newDownloadedAudios = { ...downloadedAudios };
         delete newDownloadedAudios[hymnId];
@@ -496,6 +520,36 @@ export const AudioProvider = ({ children }) => {
   // Check if audio is downloaded
   const isAudioDownloaded = (hymnId) => {
     return downloadedAudios[hymnId] !== undefined;
+  };
+
+  // Get all downloaded hymns with their data
+  const getDownloadedHymns = () => {
+    const hymns = Object.keys(downloadedAudios)
+      .map(hymnId => {
+        const downloadData = downloadedAudios[hymnId];
+        
+        // Handle both old format (string) and new format (object with hymn data)
+        if (typeof downloadData === 'object' && downloadData.hymn) {
+          return downloadData.hymn;
+        }
+        
+        // Old format - return minimal data with proper id conversion
+        if (hymnId) {
+          return {
+            id: parseInt(hymnId) || hymnId,
+            hasAudio: true,
+            title: `Hymn #${hymnId}`,
+            number: hymnId,
+            collection: 'Unknown',
+          };
+        }
+        
+        return null;
+      })
+      .filter(hymn => hymn !== null && hymn.id);
+    
+    console.log('📥 getDownloadedHymns returning:', hymns.length, 'hymns');
+    return hymns;
   };
 
   // Get progress percentage
@@ -559,6 +613,7 @@ export const AudioProvider = ({ children }) => {
     downloadAudio,
     deleteDownloadedAudio,
     isAudioDownloaded,
+    getDownloadedHymns,
     
     // Utility functions
     getProgressPercentage,

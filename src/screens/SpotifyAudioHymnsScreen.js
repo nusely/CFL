@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -36,6 +36,7 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
     resumeHymn,
     downloadAudio,
     isAudioDownloaded,
+    getDownloadedHymns,
     isDownloading,
     playbackPosition,
     playbackDuration,
@@ -61,9 +62,9 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [selectedHymnForPlaylist, setSelectedHymnForPlaylist] = useState(null);
   
-  // Animation values
-  const fadeAnim = new Animated.Value(0);
-  const slideAnim = new Animated.Value(30);
+  // Animation values - use useRef to persist across renders
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
 
   // Handle initial tab from navigation params
   useEffect(() => {
@@ -80,114 +81,151 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
   }, [activeTab, audioHymns]);
 
   const loadDownloadedHymns = () => {
-    const downloaded = audioHymns.filter(hymn => isAudioDownloaded(hymn.id));
-    setDownloadedHymns(downloaded);
-    console.log('📥 Downloaded hymns:', downloaded.length);
+    // Get downloaded hymns directly from audio context
+    // This includes all hymn data stored during download
+    const downloaded = getDownloadedHymns();
+    
+    // Also check if any of the audioHymns are downloaded
+    // Use hymnId for the check (not the composite id)
+    const downloadedFromList = audioHymns.filter(hymn => {
+      if (!hymn) return false;
+      const idToCheck = hymn.hymnId || hymn.id; // Use hymnId if available
+      return isAudioDownloaded(idToCheck);
+    });
+    
+    // Merge both lists, using hymnId as the key
+    const downloadedMap = new Map();
+    
+    // Add from getDownloadedHymns
+    downloaded.forEach(hymn => {
+      if (hymn && hymn.id) {
+        downloadedMap.set(hymn.id, hymn);
+      }
+    });
+    
+    // Add from audioHymns list
+    downloadedFromList.forEach(hymn => {
+      if (hymn) {
+        const keyId = hymn.hymnId || hymn.id;
+        if (!downloadedMap.has(keyId)) {
+          // Use hymn data from audioHymns, but ensure id is set to hymnId
+          downloadedMap.set(keyId, {
+            ...hymn,
+            id: keyId,
+          });
+        }
+      }
+    });
+    
+    const mergedDownloaded = Array.from(downloadedMap.values()).filter(hymn => hymn && hymn.id);
+    setDownloadedHymns(mergedDownloaded);
+    console.log('📥 Downloaded hymns for display:', mergedDownloaded.length);
   };
 
   useEffect(() => {
-    // Enhanced logging to debug audio hymns
-    console.log('🎵 SpotifyAudioHymnsScreen - Starting audio filtering');
-    console.log('📊 Total hymns received:', hymns.length);
-    
-    // Log first few hymns to check their structure
-    if (hymns.length > 0) {
-      console.log('📝 Sample hymns (first 3):', hymns.slice(0, 3).map(h => ({
-        id: h.id,
-        number: h.number,
-        title: h.title,
-        collection: h.collection,
-        hasAudio: h.hasAudio,
-        has_audio: h.has_audio,
-        audioFile: h.audioFile,
-        audio_file: h.audio_file,
-        audioUrl: h.audioUrl,
-        audio_url: h.audio_url
-      })));
-    }
-    
-    // Filter hymns that have audio - check ALL possible fields
-    const audioOnly = hymns.filter(hymn => {
-      // Normalize field names
-      const hasAudioFlag = hymn.hasAudio === true || hymn.has_audio === true;
-      const hasAudioFile = !!(hymn.audioFile || hymn.audio_file);
-      const hasAudioUrl = !!(hymn.audioUrl || hymn.audio_url);
-      
-      const hasAnyAudio = hasAudioFlag || hasAudioFile || hasAudioUrl;
-      
-      // Log EVERY hymn check for debugging
-      if (hymn.id <= 50) { // Log first 50 hymns to see what's happening
-        console.log(`🔍 Hymn ${hymn.id} "${hymn.title}":`, {
-          hasAudioFlag,
-          hasAudioFile,
-          hasAudioUrl,
-          hasAnyAudio,
-          rawData: {
-            hasAudio: hymn.hasAudio,
-            has_audio: hymn.has_audio,
-            audioFile: hymn.audioFile,
-            audio_file: hymn.audio_file,
-            audioUrl: hymn.audioUrl,
-            audio_url: hymn.audio_url
-          }
+    const loadAudioFilesFromDatabase = async () => {
+      try {
+        console.log('🎵 Loading ALL audio files from hymn_audio_files table');
+        
+        // Step 1: Fetch all audio files
+        const { data: audioFiles, error: audioError } = await supabase
+          .from('hymn_audio_files')
+          .select('*')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
+        if (audioError) {
+          console.error('❌ Error loading audio files:', audioError);
+          return;
+        }
+
+        console.log(`✅ Loaded ${audioFiles?.length || 0} audio files from hymn_audio_files`);
+
+        if (!audioFiles || audioFiles.length === 0) {
+          console.warn('⚠️ No audio files found in database');
+          setAudioHymns([]);
+          setFilteredHymns([]);
+          return;
+        }
+
+        // Step 2: Get unique hymn IDs
+        const hymnIds = [...new Set(audioFiles.map(af => af.hymn_id))];
+        console.log(`📋 Found ${hymnIds.length} unique hymns with audio`);
+
+        // Step 3: Fetch hymn details
+        const { data: hymnsData, error: hymnsError } = await supabase
+          .from('hymns')
+          .select('*')
+          .in('id', hymnIds);
+
+        if (hymnsError) {
+          console.error('❌ Error loading hymns:', hymnsError);
+          return;
+        }
+
+        console.log(`✅ Loaded ${hymnsData?.length || 0} hymn records`);
+
+        // Step 4: Create a map for quick hymn lookup
+        const hymnsMap = {};
+        hymnsData?.forEach(h => {
+          hymnsMap[h.id] = h;
         });
+
+        // Step 5: Combine audio files with hymn data
+        const audioHymnEntries = audioFiles
+          .filter(af => hymnsMap[af.hymn_id]) // Only keep if hymn exists
+          .map(af => {
+            const hymn = hymnsMap[af.hymn_id];
+            return {
+              // Unique ID combining hymn id + audio file id
+              id: `${hymn.id}_${af.id}`,
+              hymnId: hymn.id,
+              audioFileId: af.id,
+              
+              // Hymn details
+              number: hymn.number,
+              title: hymn.title,
+              collection: hymn.collection,
+              author: hymn.author,
+              composer: hymn.composer,
+              themes: hymn.themes || [],
+              key: hymn.key,
+              
+              // Audio details
+              hasAudio: true,
+              audioUrl: af.audio_url,
+              audioFile: af.audio_url,
+              audio_url: af.audio_url,
+              audioType: af.audio_type,
+              audioLabel: af.audio_label || (af.audio_type === 'primary' ? 'Original' : `Version ${af.audio_order}`),
+              audioOrder: af.audio_order,
+              
+              // Metadata
+              created_at: af.created_at,
+              updated_at: af.updated_at,
+            };
+          });
+
+        console.log(`✅ Created ${audioHymnEntries.length} audio hymn entries`);
+        console.log('📝 Sample entries:', audioHymnEntries.slice(0, 3));
+
+        setAudioHymns(audioHymnEntries);
+        setFilteredHymns(audioHymnEntries);
+
+        // Load analytics
+        loadAnalyticsData();
+
+        // Animate
+        Animated.parallel([
+          Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+          Animated.timing(slideAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+        ]).start();
+      } catch (error) {
+        console.error('❌ Fatal error in loadAudioFilesFromDatabase:', error);
       }
-      
-      return hasAnyAudio;
-    });
-    
-    console.log('🎵 Audio hymns found:', audioOnly.length);
-    
-    // Sort by most recent (by created_at or updated_at, fallback to id)
-    const recentAudioHymns = audioOnly.sort((a, b) => {
-      // Try to sort by updated_at first, then created_at, then by id
-      const dateA = new Date(a.updated_at || a.created_at || a.id);
-      const dateB = new Date(b.updated_at || b.created_at || b.id);
-      return dateB - dateA; // Most recent first
-    });
-    
-    // Limit to most recent 50 audio hymns to avoid long lists
-    const limitedAudioHymns = recentAudioHymns.slice(0, 50);
-    
-    console.log('🎵 SpotifyAudioHymnsScreen - Recent Audio filtering:', {
-      totalHymns: hymns.length,
-      allAudioHymns: audioOnly.length,
-      recentAudioHymns: limitedAudioHymns.length,
-      sampleHymn: limitedAudioHymns[0] ? {
-        id: limitedAudioHymns[0].id,
-        title: limitedAudioHymns[0].title,
-        hasAudio: limitedAudioHymns[0].hasAudio,
-        has_audio: limitedAudioHymns[0].has_audio,
-        audioFile: limitedAudioHymns[0].audioFile,
-        audio_file: limitedAudioHymns[0].audio_file,
-        audioUrl: limitedAudioHymns[0].audioUrl,
-        audio_url: limitedAudioHymns[0].audio_url,
-        updated_at: limitedAudioHymns[0].updated_at,
-        created_at: limitedAudioHymns[0].created_at
-      } : null
-    });
-    
-    console.log('✅ Setting audioHymns state:', limitedAudioHymns.length);
-    console.log('✅ audioHymns data:', limitedAudioHymns.map(h => ({ id: h.id, title: h.title })));
-    setAudioHymns(limitedAudioHymns);
-    setFilteredHymns(limitedAudioHymns);
-    
-    // Load analytics data
-    loadAnalyticsData();
-    
-    // Animate in
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    };
+
+    loadAudioFilesFromDatabase();
   }, [hymns]);
 
   const loadAnalyticsData = async () => {
@@ -354,12 +392,18 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
 
   const handlePlayAudio = async (hymn) => {
     try {
-      if (isPlaying && currentHymn?.id === hymn.id) {
+      // Use hymnId for comparison if available (for multi-audio entries)
+      const hymnIdForComparison = hymn.hymnId || hymn.id;
+      const currentHymnIdForComparison = currentHymn?.hymnId || currentHymn?.id;
+      
+      if (isPlaying && currentHymnIdForComparison === hymnIdForComparison) {
         await pauseHymn();
-      } else if (currentHymn?.id === hymn.id) {
+      } else if (currentHymnIdForComparison === hymnIdForComparison) {
         await resumeHymn();
       } else {
-        await playHymn(hymn);
+        // Pass audio file ID if available for tracking
+        const options = hymn.audioFileId ? { audioFileId: hymn.audioFileId } : undefined;
+        await playHymn(hymn, options);
         // Refresh analytics data after playing
         setTimeout(() => {
           loadAnalyticsData();
@@ -373,11 +417,22 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
 
   const handleDownload = async (hymn) => {
     try {
-      if (isAudioDownloaded(hymn.id)) {
+      const hymnIdForCheck = hymn.hymnId || hymn.id;
+      
+      if (isAudioDownloaded(hymnIdForCheck)) {
         Alert.alert('Already Downloaded', 'This hymn is already available offline');
       } else {
-        await downloadAudio(hymn);
+        // Ensure we use the original hymn ID for download
+        const hymnToDownload = {
+          ...hymn,
+          id: hymnIdForCheck, // Use original hymn ID
+        };
+        await downloadAudio(hymnToDownload);
         Alert.alert('Download Complete', 'Hymn downloaded for offline use');
+        // Reload downloads
+        if (activeTab === 'downloaded') {
+          loadDownloadedHymns();
+        }
       }
     } catch (error) {
       Alert.alert('Download Error', 'Failed to download hymn');
@@ -443,8 +498,19 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
   };
 
   const renderHymnItem = ({ item, index }) => {
-    console.log('🎵 Rendering hymn item:', { id: item.id, title: item.title, index });
-    const isCurrentlyPlaying = isPlaying && currentHymn?.id === item.id;
+    // Safety check for undefined items
+    if (!item || !item.id) {
+      console.warn('⚠️ Skipping invalid hymn item:', item);
+      return null;
+    }
+    
+    console.log('🎵 Rendering hymn item:', { id: item.id, hymnId: item.hymnId, title: item.title, index });
+    
+    // Check if this audio is currently playing
+    // Compare using hymnId if available (for multi-audio entries)
+    const itemIdForComparison = item.hymnId || item.id;
+    const currentIdForComparison = currentHymn?.hymnId || currentHymn?.id;
+    const isCurrentlyPlaying = isPlaying && currentIdForComparison === itemIdForComparison;
     const progress = isCurrentlyPlaying ? getProgress() : 0;
     
     return (
@@ -463,7 +529,14 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
             styles.hymnRow,
             isCurrentlyPlaying && styles.playingRow,
           ]}
-          onPress={() => navigation.navigate('HymnDetail', { hymn: item })}
+          onPress={() => {
+            // If item has hymnId (from audio files table), use it to fetch full hymn
+            const hymnForDetail = item.hymnId ? {
+              ...item,
+              id: item.hymnId, // Use original hymn ID for detail view
+            } : item;
+            navigation.navigate('HymnDetail', { hymn: hymnForDetail });
+          }}
         >
           {/* Album Art Placeholder */}
           <View style={[
@@ -484,10 +557,14 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
               isCurrentlyPlaying && styles.playingTitle
             ]} numberOfLines={1}>
               {item.title}
+              {item.audioLabel && item.audioLabel !== 'Original' && (
+                <Text style={styles.audioVersionBadge}> • {item.audioLabel}</Text>
+              )}
             </Text>
             <View style={styles.hymnMetaRow}>
               <Text style={styles.hymnDetails} numberOfLines={1}>
                 {item.collection} #{item.number}
+                {item.audioLabel && <Text style={styles.audioLabelSubtext}> ({item.audioLabel})</Text>}
               </Text>
               {item.author && (
                 <>
@@ -563,7 +640,7 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
               {activeTab === 'playlists' 
                 ? `${playlists.length} playlists`
                 : activeTab === 'downloaded'
-                ? `${downloadedHymns.length} downloaded`
+                ? `${downloadedHymns.length} downloads`
                 : `${filteredHymns.length} hymns`}
             </Text>
           </View>
@@ -625,7 +702,7 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
             color={activeTab === 'downloaded' ? theme.colors.white : theme.colors.textSecondary} 
           />
           <Text style={[styles.tabText, activeTab === 'downloaded' && styles.activeTabText]}>
-            Downloaded
+            Downloads
           </Text>
         </TouchableOpacity>
       </View>
@@ -651,9 +728,9 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
   const renderDownloaded = () => {
     if (downloadedHymns.length === 0) {
       return (
-        <View style={styles.emptyContainer}>
+        <View style={[styles.emptyContainer, styles.content]}>
           <MaterialIcons name="download" size={64} color={theme.colors.textSecondary} />
-          <Text style={styles.emptyTitle}>No Downloaded Hymns</Text>
+          <Text style={styles.emptyTitle}>No Downloads</Text>
           <Text style={styles.emptyText}>
             Download audio hymns to listen offline. Look for the download icon when viewing hymn details.
           </Text>
@@ -663,14 +740,21 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
 
     return (
       <FlatList
+        style={styles.content}
         data={downloadedHymns}
-        keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item, index }) => renderHymnItem(item, index)}
+        keyExtractor={(item, index) => item?.id?.toString() || `download-${index}`}
+        renderItem={({ item, index }) => {
+          if (!item || !item.id) {
+            console.warn('⚠️ Invalid hymn in downloads:', item);
+            return null;
+          }
+          return renderHymnItem({ item, index });
+        }}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={() => (
           <View style={styles.downloadedHeader}>
-            <Text style={styles.sectionTitle}>Downloaded Hymns</Text>
+            <Text style={styles.sectionTitle}>Downloads</Text>
             <Text style={styles.sectionSubtitle}>
               {downloadedHymns.length} {downloadedHymns.length === 1 ? 'hymn' : 'hymns'} available offline
             </Text>
@@ -812,38 +896,43 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
       
       {renderHeader()}
       
-      <ScrollView style={styles.content}>
-        {activeTab === 'downloaded' ? (
-          renderDownloaded()
-        ) : activeTab === 'playlists' ? (
-          renderPlaylists()
-        ) : (
-          <>
-            {renderCategorySection()}
-            
-            <View style={styles.hymnsSection}>
-              <Text style={styles.sectionTitle}>
-                {selectedCategory === 'all' ? 'All Audio Hymns' : 
-                 selectedCategory === 'most-played' ? 'Most Played' :
-                 selectedCategory === 'recent' ? 'Recently Played' :
-                 'Audio Hymns'}
-              </Text>
+      {/* Conditionally render ScrollView or FlatList to avoid nesting VirtualizedLists */}
+      {activeTab === 'downloaded' ? (
+        // Downloads tab - FlatList directly (no ScrollView wrapper)
+        renderDownloaded()
+      ) : (
+        // Other tabs - use ScrollView
+        <ScrollView style={styles.content}>
+          {activeTab === 'playlists' ? (
+            renderPlaylists()
+          ) : (
+            <>
+              {renderCategorySection()}
               
-              {/* Debug: Log what FlatList will receive */}
-              {console.log('📋 FlatList data:', {
-                dataLength: filteredHymns.length,
-                data: filteredHymns.map(h => ({ id: h.id, title: h.title }))
-              })}
-              
-              {filteredHymns.length > 0 ? (
-                filteredHymns.map((item, index) => renderHymnItem({ item, index }))
-              ) : (
-                renderEmptyState()
-              )}
-            </View>
-          </>
-        )}
-      </ScrollView>
+              <View style={styles.hymnsSection}>
+                <Text style={styles.sectionTitle}>
+                  {selectedCategory === 'all' ? 'All Audio Hymns' : 
+                   selectedCategory === 'most-played' ? 'Most Played' :
+                   selectedCategory === 'recent' ? 'Recently Played' :
+                   'Audio Hymns'}
+                </Text>
+                
+                {/* Debug: Log what FlatList will receive */}
+                {console.log('📋 FlatList data:', {
+                  dataLength: filteredHymns.length,
+                  data: filteredHymns.map(h => ({ id: h.id, title: h.title }))
+                })}
+                
+                {filteredHymns.length > 0 ? (
+                  filteredHymns.map((item, index) => renderHymnItem({ item, index }))
+                ) : (
+                  renderEmptyState()
+                )}
+              </View>
+            </>
+          )}
+        </ScrollView>
+      )}
 
       {/* Add to Playlist Modal */}
       <AddToPlaylistModal
@@ -1047,6 +1136,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#D3D3D3', // Lighter gray
     marginTop: 2,
+  },
+  audioVersionBadge: {
+    fontSize: 14,
+    color: '#FFB84D', // Orange/gold for version indicator
+    fontWeight: '600',
+  },
+  audioLabelSubtext: {
+    fontSize: 13,
+    color: '#FFB84D', // Orange/gold
+    fontWeight: '500',
   },
   hymnActions: {
     flexDirection: 'row',

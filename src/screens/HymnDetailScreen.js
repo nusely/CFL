@@ -222,14 +222,53 @@ const HymnDetailScreen = ({ navigation, route }) => {
 
   const handleDownloadAction = async () => {
     try {
+      // Check if hymn has audio
+      if (!hymn.hasAudio && audioFiles.length === 0) {
+        Alert.alert('No Audio', 'This hymn does not have an audio version available.');
+        return;
+      }
+
       if (isAudioDownloaded(hymn.id)) {
-        // If already downloaded, navigate to Downloaded tab
+        // If already downloaded, navigate to Downloads tab
         navigation.navigate('SpotifyAudioHymns', { initialTab: 'downloaded' });
       } else {
-        // Start download
+        // Start download with the correct audio URL
+        // Priority: selectedAudio > audioFiles[0] > hymn properties
+        let audioUrl = null;
+        
+        if (selectedAudio?.audio_url) {
+          audioUrl = selectedAudio.audio_url;
+          console.log('📥 Using selected audio URL:', audioUrl);
+        } else if (audioFiles.length > 0) {
+          audioUrl = audioFiles[0].audio_url;
+          console.log('📥 Using first audio file URL:', audioUrl);
+        } else if (hymn.audioUrl || hymn.audioFile) {
+          audioUrl = hymn.audioUrl || hymn.audioFile;
+          console.log('📥 Using hymn audio URL:', audioUrl);
+        }
+
+        if (!audioUrl) {
+          Alert.alert('Error', 'Could not find audio URL for this hymn.');
+          return;
+        }
+
+        const hymnToDownload = {
+          ...hymn,
+          audioFile: audioUrl,
+          audioUrl: audioUrl,
+          audioFileId: selectedAudio?.id || (audioFiles.length > 0 ? audioFiles[0].id : null),
+        };
+
+        console.log('📥 Downloading hymn:', {
+          id: hymn.id,
+          title: hymn.title,
+          audioUrl: audioUrl,
+          audioFileId: hymnToDownload.audioFileId
+        });
+
         Alert.alert(
           '📥 Downloading Audio',
-          `"${hymn.title}" is being downloaded. You can view the progress in the Audio Hymns > Downloaded tab.`,
+          `"${hymn.title}" is being downloaded. You can view the progress in the Audio Hymns > Downloads tab.`,
           [
             {
               text: 'View Downloads',
@@ -243,7 +282,7 @@ const HymnDetailScreen = ({ navigation, route }) => {
             }
           ]
         );
-        await downloadAudio(hymn);
+        await downloadAudio(hymnToDownload);
       }
     } catch (error) {
       Alert.alert('Download Error', error.message || 'Failed to download audio');
@@ -536,20 +575,27 @@ const HymnDetailScreen = ({ navigation, route }) => {
           />
         </TouchableOpacity>
 
-        {/* Download Button */}
-        {hymn.hasAudio && (
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={handleDownloadAction}
-            disabled={isDownloading}
-          >
-            <MaterialIcons
-              name={isAudioDownloaded(hymn.id) ? 'check-circle' : 'download'}
-              size={28}
-              color={isAudioDownloaded(hymn.id) ? '#4CAF50' : theme.colors.textSecondary}
-            />
-          </TouchableOpacity>
-        )}
+        {/* Download Button - Always show for UI consistency */}
+        <TouchableOpacity
+          style={[
+            styles.actionButton,
+            (!hymn.hasAudio && audioFiles.length === 0) && styles.actionButtonDisabled
+          ]}
+          onPress={handleDownloadAction}
+          disabled={isDownloading || (!hymn.hasAudio && audioFiles.length === 0)}
+        >
+          <MaterialIcons
+            name={isAudioDownloaded(hymn.id) ? 'check-circle' : 'download'}
+            size={28}
+            color={
+              isAudioDownloaded(hymn.id) 
+                ? '#4CAF50' 
+                : (!hymn.hasAudio && audioFiles.length === 0)
+                  ? theme.colors.border // Inactive/disabled color
+                  : theme.colors.textSecondary
+            }
+          />
+        </TouchableOpacity>
 
         {/* Play/Pause Button - Centered with Audio Count Badge */}
         <View style={styles.playButtonContainer}>
@@ -840,6 +886,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minWidth: 56,
     minHeight: 56,
+  },
+  actionButtonDisabled: {
+    opacity: 0.3,
   },
   playButton: {
     backgroundColor: theme.colors.primary,
