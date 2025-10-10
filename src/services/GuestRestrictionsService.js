@@ -1,16 +1,27 @@
 /**
  * GuestRestrictionsService - Manages freemium restrictions
  * 
- * GUEST USERS (Not logged in):
- * - Limited to 50 hymns total
- * - Only 1 audio sample (LIS #37)
- * - No cloud sync
- * - Local storage only
+ * GUEST USERS (Not logged in - FREE):
+ * ✅ Access to ALL features:
+ *    - Favorites (local only)
+ *    - Playlists (local only)
+ *    - Search
+ *    - Offline access (local)
  * 
- * LOGGED-IN USERS:
- * - Full access to all hymns
- * - All audio available
- * - Cloud sync enabled
+ * ⚠️ Content Limits:
+ *    - Limited to 50 hymns total
+ *    - 10 audio samples maximum
+ *    - No "Featured Hymn"
+ *    - No "Hymn of the Day"
+ *    - No cloud sync
+ * 
+ * LOGGED-IN USERS (Individual $1.99/month, Family $9.99/month, Premium):
+ * ✅ All features + unlimited content:
+ *    - 600+ hymns
+ *    - Unlimited audio
+ *    - Featured Hymn
+ *    - Hymn of the Day
+ *    - Cloud sync across devices
  */
 
 // No longer using local JSON - all hymns come from Supabase
@@ -24,8 +35,8 @@ class GuestRestrictionsService {
     TOTAL: 50  // 20 + 20 + 10 = 50 hymns
   };
 
-  // Free audio sample for guests
-  static FREE_AUDIO_HYMN_ID = 37; // LIS #37 "Master The Tempest Is Raging"
+  // Free audio samples for guests - Maximum 10 hymns with audio
+  static FREE_AUDIO_LIMIT = 10;
 
   /**
    * Get hymns available to guest users
@@ -115,16 +126,36 @@ class GuestRestrictionsService {
 
   /**
    * Check if audio is available to guest users
+   * Allows first 10 hymns with audio from the guest's available hymns
    */
-  static isAudioAvailableToGuest(hymn) {
+  static isAudioAvailableToGuest(hymn, guestHymns = []) {
     try {
-      const num = parseInt(hymn.number);
-      // Only LIS #37 has free audio for guests
-      if (hymn.collection === 'LIS' && num === 37) {
-        return true;
+      // If no guestHymns provided, check if hymn is in the typical guest range
+      // For a simple check without the full list
+      if (!guestHymns || guestHymns.length === 0) {
+        // Allow first 10 hymns with audio from LIS (starting from #31)
+        const num = parseInt(hymn.number);
+        if (hymn.collection === 'LIS' && num >= 31 && num <= 40) {
+          return hymn.hasAudio || hymn.has_audio;
+        }
+        return false;
       }
       
-      return false;
+      // Get all guest hymns with audio, sorted by number
+      const guestHymnsWithAudio = guestHymns
+        .filter(h => h.hasAudio || h.has_audio)
+        .sort((a, b) => {
+          // Sort by collection first (LIS, TAB, OTHERS), then by number
+          if (a.collection !== b.collection) {
+            const order = { 'LIS': 1, 'TAB': 2, 'OTHERS': 3, 'Others': 3 };
+            return (order[a.collection] || 99) - (order[b.collection] || 99);
+          }
+          return parseInt(a.number) - parseInt(b.number);
+        })
+        .slice(0, this.FREE_AUDIO_LIMIT); // Take first 10
+      
+      // Check if the hymn is in the first 10 audio hymns
+      return guestHymnsWithAudio.some(h => h.id === hymn.id);
     } catch (error) {
       console.error('❌ Error checking guest audio availability:', error);
       return false;
@@ -140,7 +171,7 @@ class GuestRestrictionsService {
       const lisCount = guestHymns.filter(h => h.collection === 'LIS').length;
       const tabCount = guestHymns.filter(h => h.collection === 'TAB').length;
       const othersCount = guestHymns.filter(h => h.collection === 'OTHERS' || h.collection === 'Others').length;
-      const audioCount = guestHymns.filter(h => this.isAudioAvailableToGuest(h)).length;
+      const audioCount = guestHymns.filter(h => this.isAudioAvailableToGuest(h, guestHymns)).length;
       
       return {
         total: guestHymns.length,
@@ -148,6 +179,7 @@ class GuestRestrictionsService {
         tab: tabCount,
         others: othersCount,
         audio: audioCount,
+        audioLimit: this.FREE_AUDIO_LIMIT,
         limit: this.GUEST_HYMNS.TOTAL
       };
     } catch (error) {
@@ -158,6 +190,7 @@ class GuestRestrictionsService {
         tab: 0,
         others: 0,
         audio: 0,
+        audioLimit: this.FREE_AUDIO_LIMIT,
         limit: this.GUEST_HYMNS.TOTAL
       };
     }

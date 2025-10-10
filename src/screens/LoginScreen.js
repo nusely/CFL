@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../config/supabase';
 import { theme } from '../styles/theme';
 
 const LoginScreen = ({ navigation }) => {
@@ -21,6 +22,45 @@ const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      Alert.alert('Email Required', 'Please enter your email address to reset your password.');
+      return;
+    }
+
+    Alert.alert(
+      'Reset Password',
+      `Send password reset link to ${email}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Send',
+          onPress: async () => {
+            setResetLoading(true);
+            try {
+              const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: 'cflhymnal://reset',
+              });
+
+              if (error) throw error;
+
+              Alert.alert(
+                'Check Your Email ✅',
+                'We\'ve sent a password reset link to your email. Please check your inbox (and spam folder).'
+              );
+            } catch (error) {
+              console.error('Password reset error:', error);
+              Alert.alert('Error', error.message || 'Failed to send reset email. Please try again.');
+            } finally {
+              setResetLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -54,7 +94,7 @@ const LoginScreen = ({ navigation }) => {
           <View style={styles.header}>
             <MaterialIcons name="music-note" size={64} color={theme.colors.primary} />
             <Text style={styles.title}>CFL Hymnal</Text>
-            <Text style={styles.subtitle}>Sign in to sync your data</Text>
+            <Text style={styles.subtitle}>Sign in to enjoy great benefits</Text>
           </View>
 
           {/* Form */}
@@ -96,6 +136,17 @@ const LoginScreen = ({ navigation }) => {
               </TouchableOpacity>
             </View>
 
+            {/* Forgot Password Link */}
+            <TouchableOpacity
+              style={styles.forgotPasswordLink}
+              onPress={handleForgotPassword}
+              disabled={resetLoading}
+            >
+              <Text style={styles.forgotPasswordText}>
+                {resetLoading ? 'Sending...' : 'Forgot Password?'}
+              </Text>
+            </TouchableOpacity>
+
             <TouchableOpacity
               style={styles.loginButton}
               onPress={handleLogin}
@@ -121,7 +172,7 @@ const LoginScreen = ({ navigation }) => {
               style={styles.skipButton}
               onPress={() => navigation.navigate('MainTabs')}
             >
-              <Text style={styles.skipButtonText}>Continue without signing in</Text>
+              <Text style={styles.skipButtonText}>Continue as guest user</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -182,6 +233,16 @@ const styles = StyleSheet.create({
   },
   eyeIcon: {
     padding: theme.spacing.xs,
+  },
+  forgotPasswordLink: {
+    alignSelf: 'flex-end',
+    marginTop: theme.spacing.sm,
+    padding: theme.spacing.xs,
+  },
+  forgotPasswordText: {
+    ...theme.typography.styles.bodySmall,
+    color: theme.colors.primary,
+    fontWeight: theme.typography.fontWeights.semibold,
   },
   loginButton: {
     backgroundColor: theme.colors.primary,

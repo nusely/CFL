@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,9 @@ import {
   ActivityIndicator,
   RefreshControl,
   Share,
-} from 'react';
+  Linking,
+  Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
@@ -21,28 +23,34 @@ const FamilyManagementScreen = ({ navigation }) => {
   const { user, family, loadFamilyInfo } = useAuth();
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
+  const [members, setMembers] = useState([]); // FIXED: Added members state
   const [invitations, setInvitations] = useState([]);
-  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteeEmail, setInviteeEmail] = useState('');
+  const [joinCode, setJoinCode] = useState('');
 
   useEffect(() => {
-    if (user) {
+    if (user && family) {
       loadFamilyData();
     }
-  }, [user]);
+  }, [user, family?.id]);
 
-  const loadFamilyData = async () => {
+  const loadFamilyData = useCallback(async () => {
+    if (!family?.id) return;
+    
     try {
       setLoading(true);
       
-      // Reload family info
-      await loadFamilyInfo(user.id);
+      // Load family members
+      const membersResult = await FamilyService.getFamilyMembers(family.id);
+      if (membersResult.success) {
+        setMembers(membersResult.data || []);
+      }
       
       // Load invitations if admin
-      if (family?.isAdmin) {
+      if (family.isAdmin) {
         const inviteResult = await FamilyService.getFamilyInvitations(family.id);
         if (inviteResult.success) {
-          setInvitations(inviteResult.data);
+          setInvitations(inviteResult.data || []);
         }
       }
     } catch (error) {
@@ -50,24 +58,30 @@ const FamilyManagementScreen = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [family?.id, family?.isAdmin]);
 
-  const handleRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    await loadFamilyInfo(user.id);
     await loadFamilyData();
     setRefreshing(false);
-  };
+  }, [user?.id, loadFamilyInfo, loadFamilyData]);
 
-  const handleInviteMember = async () => {
-    if (!inviteEmail.trim()) {
-      Alert.alert('Error', 'Please enter an email address');
+  const handleSendInvitation = async () => {
+    if (!family?.isAdmin) {
+      Alert.alert('Error', 'Only family administrators can send invitations.');
+      return;
+    }
+    
+    if (!inviteeEmail.trim()) {
+      Alert.alert('Error', 'Please enter an email address.');
       return;
     }
 
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(inviteEmail)) {
-      Alert.alert('Error', 'Please enter a valid email address');
+    if (!emailRegex.test(inviteeEmail)) {
+      Alert.alert('Error', 'Please enter a valid email address.');
       return;
     }
 
@@ -75,130 +89,151 @@ const FamilyManagementScreen = ({ navigation }) => {
     const result = await FamilyService.sendInvitation(
       family.id,
       user.id,
-      inviteEmail.toLowerCase().trim()
+      inviteeEmail.toLowerCase().trim()
     );
 
     if (result.success) {
       Alert.alert(
         'Invitation Sent! 🎉',
-        `An invitation has been sent to ${inviteEmail}.\n\nInvitation Code: ${result.invitationCode}\n\nThey can use this code to join your family.`,
+        `An invitation has been sent to ${inviteeEmail} with code: ${result.invitationCode}. You can share this code directly.`,
         [
-          {
-            text: 'Share Code',
-            onPress: () => shareInvitationCode(result.invitationCode, inviteEmail),
-          },
-          { text: 'OK' },
+          { text: 'Share Code', onPress: () => handleShareCode(result.invitationCode) },
+          { text: 'OK' }
         ]
       );
-      setInviteEmail('');
-      setShowInviteModal(false);
+      setInviteeEmail('');
       loadFamilyData();
     } else {
-      Alert.alert('Error', result.error || 'Failed to send invitation');
+      Alert.alert('Error', result.error || 'Failed to send invitation.');
     }
     setLoading(false);
   };
 
-  const shareInvitationCode = async (code, email) => {
+  const handleShareCode = async (code) => {
     try {
       await Share.share({
-        message: `You're invited to join ${family.name}! 🎉\n\nDownload the CFL Hymnal app and use this invitation code during signup or in your profile:\n\n${code}\n\nThis invitation expires in 7 days.`,
-        title: `Join ${family.name} on CFL Hymnal`,
+        message: `You're invited to join my family on CFL Hymnal! Use code: ${code} to join. Download the app here: [App Store/Play Store Link]`,
+        url: `cflhymnal://invite/${code}`
       });
     } catch (error) {
-      console.error('Error sharing:', error);
+      console.error('Error sharing invitation code:', error);
+      Alert.alert('Error', 'Failed to share invitation code.');
     }
   };
 
-  const handleRemoveMember = (memberId, memberName) => {
+  const handleJoinFamily = async () => {
+    if (!joinCode.trim()) {
+      Alert.alert('Error', 'Please enter an invitation code.');
+      return;
+    }
+
+    if (!FamilyService.validateInvitationCode(joinCode)) {
+      Alert.alert('Invalid Code', 'The invitation code format is incorrect. It should be CFL-XXXXXX.');
+      return;
+    }
+
+    setLoading(true);
+    const result = await FamilyService.acceptInvitationByCode(
+      joinCode.toUpperCase().trim(),
+      user.id,
+      user.email
+    );
+
+    if (result.success) {
+      Alert.alert(
+        'Success! 🎉',
+        'You have successfully joined the family plan!\n\nYou now have premium access to all features.',
+        [{ text: 'OK', onPress: async () => {
+          setJoinCode('');
+          await loadFamilyInfo(user.id);
+          loadFamilyData();
+        }}]
+      );
+    } else {
+      // Handle subscription conflict
+      if (result.code === 'ACTIVE_INDIVIDUAL_SUBSCRIPTION') {
+        Alert.alert(
+          '⚠️ Active Subscription Detected',
+          result.message || 'You have an active individual subscription. Please cancel it first in Google Play Store before joining a family plan.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { 
+              text: 'Open Play Store', 
+              onPress: () => {
+                // Open Google Play Store subscription page
+                const playStoreUrl = 'https://play.google.com/store/account/subscriptions';
+                Linking.openURL(playStoreUrl).catch(err => {
+                  console.error('Failed to open Play Store:', err);
+                  Alert.alert('Error', 'Could not open Play Store. Please manage your subscriptions manually.');
+                });
+              }
+            }
+          ]
+        );
+      } else {
+        Alert.alert('Error', result.error || 'Failed to join family.');
+      }
+    }
+    setLoading(false);
+  };
+
+  const handleRemoveMember = async (memberId, memberName) => {
     Alert.alert(
       'Remove Member',
-      `Are you sure you want to remove ${memberName} from the family?`,
+      `Are you sure you want to remove ${memberName} from your family?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Remove',
           style: 'destructive',
           onPress: async () => {
-            const result = await FamilyService.removeFamilyMember(
-              family.id,
-              memberId,
-              user.id
-            );
+            setLoading(true);
+            const result = await FamilyService.removeMember(family.id, memberId);
             if (result.success) {
-              Alert.alert('Success', 'Member removed');
+              Alert.alert('Success', `${memberName} has been removed.`);
               loadFamilyData();
             } else {
-              Alert.alert('Error', result.error || 'Failed to remove member');
+              Alert.alert('Error', result.error || 'Failed to remove member.');
             }
+            setLoading(false);
           },
         },
       ]
     );
   };
 
-  const handleLeaveFamily = () => {
+  const handleLeaveFamily = async () => {
     Alert.alert(
       'Leave Family',
-      'Are you sure you want to leave this family? You will lose access to shared premium features.',
+      'Are you sure you want to leave this family? You will lose shared premium access.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Leave',
           style: 'destructive',
           onPress: async () => {
+            setLoading(true);
             const result = await FamilyService.leaveFamily(family.id, user.id);
             if (result.success) {
-              Alert.alert('Left Family', 'You have left the family', [
-                { text: 'OK', onPress: () => navigation.goBack() },
-              ]);
-              loadFamilyData();
+              Alert.alert('Success', 'You have left the family.');
+              navigation.goBack();
+              await loadFamilyInfo(user.id);
             } else {
-              Alert.alert('Error', result.error || 'Failed to leave family');
+              Alert.alert('Error', result.error || 'Failed to leave family.');
             }
+            setLoading(false);
           },
         },
       ]
     );
   };
 
-  const handleCancelInvitation = (invitationId) => {
-    Alert.alert(
-      'Cancel Invitation',
-      'Are you sure you want to cancel this invitation?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Yes',
-          onPress: async () => {
-            const result = await FamilyService.cancelInvitation(invitationId, user.id);
-            if (result.success) {
-              Alert.alert('Success', 'Invitation canceled');
-              loadFamilyData();
-            } else {
-              Alert.alert('Error', result.error || 'Failed to cancel invitation');
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  if (!family) {
+  if (loading && !family) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Family Plan</Text>
-        </View>
-        <View style={styles.emptyContainer}>
-          <MaterialIcons name="people-outline" size={64} color={theme.colors.textSecondary} />
-          <Text style={styles.emptyTitle}>No Family Plan</Text>
-          <Text style={styles.emptyText}>
-            You're not part of a family plan yet. Create one during signup or accept an invitation.
-          </Text>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.loadingText}>Loading family data...</Text>
         </View>
       </SafeAreaView>
     );
@@ -206,172 +241,174 @@ const FamilyManagementScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Family Plan</Text>
-      </View>
-
       <ScrollView
         style={styles.scrollView}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />
         }
       >
-        {/* Family Info Card */}
-        <View style={styles.familyCard}>
-          <View style={styles.familyHeader}>
-            <MaterialIcons name="people" size={32} color={theme.colors.primary} />
-            <View style={styles.familyInfo}>
-              <Text style={styles.familyName}>{family.name}</Text>
-              <Text style={styles.familyRole}>
-                {family.isAdmin ? 'Family Admin' : 'Family Member'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{family.memberCount}</Text>
-              <Text style={styles.statLabel}>Members</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{family.availableSlots}</Text>
-              <Text style={styles.statLabel}>Available Slots</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, family.subscription_status === 'active' && styles.statValueActive]}>
-                {family.subscription_status === 'active' ? 'Active' : 'Free'}
-              </Text>
-              <Text style={styles.statLabel}>Status</Text>
-            </View>
-          </View>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Family Plan</Text>
+          <View style={{ width: 24 }} />
         </View>
 
-        {/* Members List */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Family Members ({family.memberCount}/{family.max_members})</Text>
-          {family.members.map((member) => (
-            <View key={member.id} style={styles.memberCard}>
-              <View style={styles.memberInfo}>
-                <View style={styles.memberAvatar}>
-                  <Text style={styles.memberAvatarText}>
-                    {member.user?.first_name?.charAt(0) || '?'}
-                  </Text>
-                </View>
-                <View style={styles.memberDetails}>
-                  <Text style={styles.memberName}>
-                    {member.user?.first_name} {member.user?.last_name}
-                    {member.user.id === user.id && ' (You)'}
-                  </Text>
-                  <Text style={styles.memberEmail}>{member.user?.email}</Text>
-                </View>
+        {family ? (
+          <>
+            {/* Family Overview Card */}
+            <View style={styles.card}>
+              <MaterialIcons name="people" size={40} color={theme.colors.primary} style={styles.cardIcon} />
+              <Text style={styles.cardTitle}>{family.name}</Text>
+              <Text style={styles.cardSubtitle}>
+                {family.isAdmin ? 'Family Administrator' : 'Family Member'}
+              </Text>
+              <View style={styles.memberCountContainer}>
+                <Text style={styles.memberCountText}>
+                  {members.length}/{family.max_members} Members
+                </Text>
               </View>
-              <View style={styles.memberActions}>
-                {member.role === 'admin' && (
-                  <View style={styles.adminBadge}>
-                    <Text style={styles.adminBadgeText}>ADMIN</Text>
-                  </View>
-                )}
-                {family.isAdmin && member.user.id !== user.id && (
+              {family.isAdmin && (
+                <Text style={styles.adminNote}>
+                  You can invite {family.max_members - members.length} more members.
+                </Text>
+              )}
+            </View>
+
+            {/* Invite Members Section (Admin Only) */}
+            {family.isAdmin && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Invite Members</Text>
+                <View style={styles.inputContainer}>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Invitee Email"
+                    placeholderTextColor={theme.colors.textSecondary}
+                    value={inviteeEmail}
+                    onChangeText={setInviteeEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
                   <TouchableOpacity
-                    onPress={() => handleRemoveMember(member.user.id, member.user?.first_name)}
-                    style={styles.removeButton}
+                    style={[
+                      styles.inviteButton,
+                      (loading || members.length >= family.max_members) && styles.buttonDisabled
+                    ]}
+                    onPress={handleSendInvitation}
+                    disabled={loading || members.length >= family.max_members}
                   >
-                    <MaterialIcons name="close" size={20} color={theme.colors.error} />
+                    {loading ? (
+                      <ActivityIndicator color={theme.colors.white} />
+                    ) : (
+                      <Text style={styles.inviteButtonText}>Send Invite</Text>
+                    )}
                   </TouchableOpacity>
+                </View>
+                {members.length >= family.max_members && (
+                  <Text style={styles.limitReachedText}>Family member limit reached.</Text>
                 )}
               </View>
-            </View>
-          ))}
-        </View>
+            )}
 
-        {/* Pending Invitations (Admin Only) */}
-        {family.isAdmin && invitations.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Pending Invitations</Text>
-            {invitations.filter(inv => inv.status === 'pending').map((invitation) => (
-              <View key={invitation.id} style={styles.invitationCard}>
-                <View style={styles.invitationInfo}>
-                  <MaterialIcons name="email" size={20} color={theme.colors.textSecondary} />
-                  <View style={styles.invitationDetails}>
-                    <Text style={styles.invitationEmail}>{invitation.invitee_email}</Text>
-                    <Text style={styles.invitationCode}>Code: {invitation.invitation_code}</Text>
-                    <Text style={styles.invitationExpiry}>
-                      Expires: {new Date(invitation.expires_at).toLocaleDateString()}
-                    </Text>
+            {/* Current Members */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Current Members</Text>
+              {members.length === 0 ? (
+                <Text style={styles.emptyText}>No members yet. Invite someone!</Text>
+              ) : (
+                members.map((member) => (
+                  <View key={member.id} style={styles.memberItem}>
+                    <MaterialIcons name="person" size={20} color={theme.colors.text} />
+                    <View style={styles.memberInfo}>
+                      <Text style={styles.memberName}>
+                        {member.first_name} {member.last_name} {member.id === user.id ? '(You)' : ''}
+                      </Text>
+                      <Text style={styles.memberEmail}>{member.email}</Text>
+                    </View>
+                    {family.isAdmin && member.id !== user.id && (
+                      <TouchableOpacity
+                        onPress={() => handleRemoveMember(member.id, member.first_name)}
+                        style={styles.removeButton}
+                      >
+                        <MaterialIcons name="close" size={20} color={theme.colors.error} />
+                      </TouchableOpacity>
+                    )}
                   </View>
-                </View>
-                <TouchableOpacity
-                  onPress={() => handleCancelInvitation(invitation.id)}
-                  style={styles.cancelButton}
-                >
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
-                </TouchableOpacity>
+                ))
+              )}
+            </View>
+
+            {/* Pending Invitations (Admin Only) */}
+            {family.isAdmin && invitations.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Pending Invitations</Text>
+                {invitations.map((invite) => (
+                  <View key={invite.id} style={styles.memberItem}>
+                    <MaterialIcons name="mail" size={20} color={theme.colors.textSecondary} />
+                    <View style={styles.memberInfo}>
+                      <Text style={styles.memberName}>{invite.invitee_email}</Text>
+                      <Text style={styles.memberEmail}>
+                        Code: {invite.invitation_code} • Expires: {new Date(invite.expires_at).toLocaleDateString()}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleShareCode(invite.invitation_code)}
+                      style={styles.shareButton}
+                    >
+                      <MaterialIcons name="share" size={20} color={theme.colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        )}
+            )}
 
-        {/* Actions */}
-        <View style={styles.section}>
-          {family.isAdmin && family.availableSlots > 0 && (
-            <TouchableOpacity style={styles.inviteButton} onPress={() => setShowInviteModal(true)}>
-              <MaterialIcons name="person-add" size={24} color={theme.colors.white} />
-              <Text style={styles.inviteButtonText}>Invite Family Member</Text>
-            </TouchableOpacity>
-          )}
+            {/* Leave Family Button (Members Only) */}
+            {!family.isAdmin && (
+              <TouchableOpacity style={styles.leaveFamilyButton} onPress={handleLeaveFamily}>
+                <MaterialIcons name="exit-to-app" size={24} color={theme.colors.white} />
+                <Text style={styles.leaveFamilyButtonText}>Leave Family</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        ) : (
+          // User is logged in but not in a family
+          <View style={styles.noFamilyContainer}>
+            <MaterialIcons name="family-restroom" size={80} color={theme.colors.textSecondary} />
+            <Text style={styles.noFamilyTitle}>Not part of a Family Plan</Text>
+            <Text style={styles.noFamilySubtitle}>
+              Join an existing family using an invitation code.
+            </Text>
 
-          {!family.isAdmin && (
-            <TouchableOpacity style={styles.leaveButton} onPress={handleLeaveFamily}>
-              <MaterialIcons name="exit-to-app" size={24} color={theme.colors.error} />
-              <Text style={styles.leaveButtonText}>Leave Family</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Invite Modal */}
-        {showInviteModal && (
-          <View style={styles.modal}>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Invite Family Member</Text>
-              <Text style={styles.modalDescription}>
-                Enter the email address of the person you want to invite.
-                They'll receive an invitation code to join your family.
+            {/* Join Family Section */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Join a Family</Text>
+              <Text style={styles.sectionDescription}>
+                Enter the invitation code you received (format: CFL-XXXXXX)
               </Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Email address"
-                placeholderTextColor={theme.colors.textSecondary}
-                value={inviteEmail}
-                onChangeText={setInviteEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <View style={styles.modalActions}>
+              <View style={styles.joinCodeContainer}>
+                <TextInput
+                  style={styles.joinCodeInput}
+                  placeholder="CFL-XXXXXX"
+                  placeholderTextColor={theme.colors.textSecondary}
+                  value={joinCode}
+                  onChangeText={setJoinCode}
+                  autoCapitalize="characters"
+                  maxLength={10}
+                  textAlign="center"
+                />
+              </View>
+              <View style={styles.buttonContainer}>
                 <TouchableOpacity
-                  style={styles.modalCancelButton}
-                  onPress={() => {
-                    setShowInviteModal(false);
-                    setInviteEmail('');
-                  }}
-                >
-                  <Text style={styles.modalCancelButtonText}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.modalInviteButton}
-                  onPress={handleInviteMember}
+                  style={[styles.joinButtonFull, loading && styles.buttonDisabled]}
+                  onPress={handleJoinFamily}
                   disabled={loading}
                 >
                   {loading ? (
                     <ActivityIndicator color={theme.colors.white} />
                   ) : (
-                    <Text style={styles.modalInviteButtonText}>Send Invitation</Text>
+                    <Text style={styles.joinButtonText}>Join Family</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -388,304 +425,251 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    color: theme.colors.textSecondary,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: theme.spacing.md,
+    justifyContent: 'space-between',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
   },
   backButton: {
-    padding: theme.spacing.xs,
-    marginRight: theme.spacing.sm,
+    padding: 5,
   },
   headerTitle: {
-    ...theme.typography.styles.heading2,
+    fontSize: 20,
+    fontWeight: 'bold',
     color: theme.colors.text,
   },
-  scrollView: {
-    flex: 1,
-  },
-  familyCard: {
+  card: {
     backgroundColor: theme.colors.surface,
-    margin: theme.spacing.md,
-    padding: theme.spacing.lg,
-    borderRadius: theme.borderRadius.lg,
-    ...theme.shadows.md,
-  },
-  familyHeader: {
-    flexDirection: 'row',
+    margin: 20,
+    padding: 20,
+    borderRadius: 15,
     alignItems: 'center',
-    marginBottom: theme.spacing.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  familyInfo: {
-    marginLeft: theme.spacing.md,
-    flex: 1,
+  cardIcon: {
+    marginBottom: 10,
   },
-  familyName: {
-    ...theme.typography.styles.heading2,
+  cardTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
     color: theme.colors.text,
-    marginBottom: theme.spacing.xs,
+    marginBottom: 5,
   },
-  familyRole: {
-    ...theme.typography.styles.bodySmall,
+  cardSubtitle: {
+    fontSize: 16,
     color: theme.colors.textSecondary,
+    marginBottom: 10,
   },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingTop: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+  memberCountContainer: {
+    backgroundColor: theme.colors.primaryLight || '#E3F2FD',
+    borderRadius: 20,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    marginBottom: 10,
   },
-  statItem: {
-    alignItems: 'center',
+  memberCountText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: theme.colors.primary,
   },
-  statValue: {
-    ...theme.typography.styles.heading2,
-    color: theme.colors.text,
-    marginBottom: theme.spacing.xs,
-  },
-  statValueActive: {
-    color: theme.colors.success || theme.colors.primary,
-  },
-  statLabel: {
-    ...theme.typography.styles.caption,
+  adminNote: {
+    fontSize: 13,
     color: theme.colors.textSecondary,
-  },
-  statDivider: {
-    width: 1,
-    height: '100%',
-    backgroundColor: theme.colors.border,
+    textAlign: 'center',
+    marginTop: 5,
   },
   section: {
-    marginHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
+    marginHorizontal: 20,
+    marginBottom: 20,
   },
   sectionTitle: {
-    ...theme.typography.styles.subtitle,
+    fontSize: 18,
+    fontWeight: 'bold',
     color: theme.colors.text,
-    fontWeight: theme.typography.fontWeights.semibold,
-    marginBottom: theme.spacing.md,
+    marginBottom: 10,
   },
-  memberCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.sm,
-    ...theme.shadows.sm,
-  },
-  memberInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  memberAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: theme.spacing.md,
-  },
-  memberAvatarText: {
-    ...theme.typography.styles.subtitle,
-    color: theme.colors.white,
-    fontWeight: theme.typography.fontWeights.bold,
-  },
-  memberDetails: {
-    flex: 1,
-  },
-  memberName: {
-    ...theme.typography.styles.bodyMedium,
-    color: theme.colors.text,
-    fontWeight: theme.typography.fontWeights.semibold,
-    marginBottom: theme.spacing.xs,
-  },
-  memberEmail: {
-    ...theme.typography.styles.caption,
+  sectionDescription: {
+    fontSize: 14,
     color: theme.colors.textSecondary,
+    marginBottom: 15,
+    lineHeight: 20,
   },
-  memberActions: {
+  inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
+    marginBottom: 10,
   },
-  adminBadge: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.borderRadius.sm,
-  },
-  adminBadgeText: {
-    ...theme.typography.styles.caption,
-    color: theme.colors.white,
-    fontWeight: theme.typography.fontWeights.bold,
-    fontSize: 10,
-  },
-  removeButton: {
-    padding: theme.spacing.xs,
-  },
-  invitationCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  input: {
+    flex: 1,
     backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.sm,
     borderWidth: 1,
     borderColor: theme.colors.border,
-  },
-  invitationInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  invitationDetails: {
-    marginLeft: theme.spacing.sm,
-    flex: 1,
-  },
-  invitationEmail: {
-    ...theme.typography.styles.bodyMedium,
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    fontSize: 16,
     color: theme.colors.text,
-    marginBottom: theme.spacing.xs,
+    marginRight: 10,
   },
-  invitationCode: {
-    ...theme.typography.styles.caption,
-    color: theme.colors.textSecondary,
-    marginBottom: 2,
+  joinCodeContainer: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
+    borderRadius: 12,
+    borderStyle: 'dashed',
+    padding: 5,
+    marginBottom: 20,
   },
-  invitationExpiry: {
-    ...theme.typography.styles.caption,
-    color: theme.colors.textSecondary,
-  },
-  cancelButton: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  cancelButtonText: {
-    ...theme.typography.styles.bodySmall,
-    color: theme.colors.error,
-    fontWeight: theme.typography.fontWeights.semibold,
+  joinCodeInput: {
+    backgroundColor: 'transparent',
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    letterSpacing: 2,
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   inviteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: theme.colors.primary,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    ...theme.shadows.sm,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   inviteButtonText: {
-    ...theme.typography.styles.button,
     color: theme.colors.white,
-    marginLeft: theme.spacing.sm,
+    fontWeight: 'bold',
+    fontSize: 16,
   },
-  leaveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.error,
-  },
-  leaveButtonText: {
-    ...theme.typography.styles.button,
-    color: theme.colors.error,
-    marginLeft: theme.spacing.sm,
-  },
-  modal: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.lg,
-  },
-  modalContent: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing.xl,
-    width: '100%',
-    maxWidth: 400,
-  },
-  modalTitle: {
-    ...theme.typography.styles.heading2,
-    color: theme.colors.text,
-    marginBottom: theme.spacing.md,
-  },
-  modalDescription: {
-    ...theme.typography.styles.bodyMedium,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.lg,
-  },
-  modalInput: {
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
-    ...theme.typography.styles.bodyMedium,
-    color: theme.colors.text,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
-  },
-  modalCancelButton: {
-    flex: 1,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  modalCancelButtonText: {
-    ...theme.typography.styles.button,
-    color: theme.colors.text,
-  },
-  modalInviteButton: {
-    flex: 1,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
+  joinButton: {
     backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-  },
-  modalInviteButtonText: {
-    ...theme.typography.styles.button,
-    color: theme.colors.white,
-  },
-  emptyContainer: {
-    flex: 1,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: theme.spacing.xxl,
   },
-  emptyTitle: {
-    ...theme.typography.styles.heading2,
+  buttonContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    marginTop: 0,
+  },
+  joinButtonFull: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 10,
+    paddingVertical: 15,
+    paddingHorizontal: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'center',
+  },
+  joinButtonText: {
+    color: theme.colors.white,
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
+  limitReachedText: {
+    color: theme.colors.error,
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  memberItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  memberInfo: {
+    flex: 1,
+    marginLeft: 10,
+  },
+  memberName: {
+    fontSize: 16,
+    fontWeight: '500',
     color: theme.colors.text,
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.sm,
+  },
+  memberEmail: {
+    fontSize: 13,
+    color: theme.colors.textSecondary,
+  },
+  removeButton: {
+    padding: 5,
+  },
+  shareButton: {
+    padding: 5,
+    marginLeft: 10,
+  },
+  leaveFamilyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.error,
+    margin: 20,
+    padding: 15,
+    borderRadius: 10,
+  },
+  leaveFamilyButtonText: {
+    color: theme.colors.white,
+    fontWeight: 'bold',
+    fontSize: 18,
+    marginLeft: 10,
+  },
+  noFamilyContainer: {
+    alignItems: 'center',
+    padding: 20,
+  },
+  noFamilyTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  noFamilySubtitle: {
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 30,
   },
   emptyText: {
-    ...theme.typography.styles.bodyMedium,
+    fontSize: 15,
     color: theme.colors.textSecondary,
     textAlign: 'center',
   },
 });
 
 export default FamilyManagementScreen;
-

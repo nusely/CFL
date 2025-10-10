@@ -28,12 +28,17 @@ const OfflineStatusBar = ({ onPress }) => {
   }, [isOnline, slideAnim]);
 
   const getStatusInfo = () => {
+    // Always use coral red background with white text/icons
+    const baseStyle = {
+      color: '#FFFFFF',
+      backgroundColor: theme.colors.primary, // Coral red
+    };
+
     if (!isOnline) {
       return {
         icon: 'wifi-off',
         text: 'Offline Mode',
-        color: theme.colors.warning,
-        backgroundColor: '#FFF3CD',
+        ...baseStyle,
       };
     }
 
@@ -41,8 +46,7 @@ const OfflineStatusBar = ({ onPress }) => {
       return {
         icon: 'sync',
         text: 'Syncing...',
-        color: theme.colors.info,
-        backgroundColor: '#D1ECF1',
+        ...baseStyle,
       };
     }
 
@@ -54,15 +58,13 @@ const OfflineStatusBar = ({ onPress }) => {
         return {
           icon: 'cloud-done',
           text: 'Synced',
-          color: theme.colors.success,
-          backgroundColor: '#D4EDDA',
+          ...baseStyle,
         };
       } else {
         return {
           icon: 'cloud-sync',
           text: 'Sync Available',
-          color: theme.colors.info,
-          backgroundColor: '#D1ECF1',
+          ...baseStyle,
         };
       }
     }
@@ -70,8 +72,7 @@ const OfflineStatusBar = ({ onPress }) => {
     return {
       icon: 'cloud-off',
       text: 'Not Synced',
-      color: theme.colors.textSecondary,
-      backgroundColor: theme.colors.lightGray,
+      ...baseStyle,
     };
   };
 
@@ -145,26 +146,26 @@ const OfflineStatusBar = ({ onPress }) => {
       </TouchableOpacity>
 
       {showDetails && (
-        <View style={styles.detailsContainer}>
+        <View style={[styles.detailsContainer, { borderTopColor: 'rgba(255,255,255,0.2)' }]}>
           <View style={styles.detailRow}>
-            <MaterialIcons name="wifi" size={16} color={theme.colors.textSecondary} />
-            <Text style={styles.detailText}>
+            <MaterialIcons name="wifi" size={16} color="#FFFFFF" />
+            <Text style={[styles.detailText, { color: '#FFFFFF' }]}>
               Connection: {isOnline ? 'Online' : 'Offline'}
             </Text>
           </View>
           
           {isOnline && (
             <View style={styles.detailRow}>
-              <MaterialIcons name="cloud" size={16} color={theme.colors.textSecondary} />
-              <Text style={styles.detailText}>
+              <MaterialIcons name="cloud" size={16} color="#FFFFFF" />
+              <Text style={[styles.detailText, { color: '#FFFFFF' }]}>
                 Last Sync: {formatLastSyncTime()}
               </Text>
             </View>
           )}
           
           <View style={styles.detailRow}>
-            <MaterialIcons name="storage" size={16} color={theme.colors.textSecondary} />
-            <Text style={styles.detailText}>
+            <MaterialIcons name="storage" size={16} color="#FFFFFF" />
+            <Text style={[styles.detailText, { color: '#FFFFFF' }]}>
               Mode: {isOnline ? 'Online + Offline' : 'Offline Only'}
             </Text>
           </View>
@@ -181,15 +182,18 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 1000,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.1)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   mainContent: {
     flexDirection: 'row',
@@ -197,32 +201,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   icon: {
-    marginRight: theme.spacing.sm,
+    marginRight: 8,
   },
   statusText: {
-    ...theme.typography.styles.bodySmall,
-    fontWeight: theme.typography.fontWeights.medium,
-    marginRight: theme.spacing.sm,
+    fontSize: 13,
+    fontWeight: '600',
+    marginRight: 8,
   },
   timeText: {
-    ...theme.typography.styles.caption,
-    opacity: 0.8,
+    fontSize: 11,
+    opacity: 0.7,
   },
   detailsContainer: {
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
   },
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.xs,
+    marginBottom: 6,
   },
   detailText: {
-    ...theme.typography.styles.caption,
-    color: theme.colors.textSecondary,
-    marginLeft: theme.spacing.sm,
+    fontSize: 12,
+    marginLeft: 8,
   },
 });
 

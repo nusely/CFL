@@ -33,9 +33,9 @@ export const TABLES = {
 
 // Subscription status constants
 export const SUBSCRIPTION_STATUS = {
-  FREE: 'free',
-  PREMIUM: 'premium',
-  FAMILY: 'family',
+  INDIVIDUAL: 'individual', // $1.99/month - All features, single user
+  PREMIUM: 'premium',       // Manual only - Owner/admin access, all features
+  FAMILY: 'family',         // $9.99/month - All features, up to 6 members
 };
 
 // Action types for user interactions

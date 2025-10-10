@@ -300,10 +300,14 @@ const SettingsScreen = ({ navigation }) => {
               {/* Family Plan Button */}
               {renderActionButton(
                 'Family Plan',
-                family ? `${family.name} • ${family.memberCount}/${family.max_members} members` : 'Invite family members to share premium access',
+                family 
+                  ? (family.isAdmin 
+                      ? `${family.name} • ${family.memberCount}/${family.max_members} members` 
+                      : `Member of ${family.name} • ${family.memberCount}/${family.max_members} members`)
+                  : 'Create or join a family plan',
                 'people',
                 () => navigation.navigate('FamilyManagement'),
-                family ? '#8B5CF6' : theme.colors.primary
+                family ? (family.isAdmin ? '#8B5CF6' : '#10B981') : theme.colors.primary
               )}
             </View>
           </>

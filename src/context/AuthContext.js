@@ -115,6 +115,11 @@ export const AuthProvider = ({ children }) => {
         
         // If family plan, create family group
         if (planType === 'family') {
+          // Wait briefly to ensure user profile is created by database trigger
+          console.log('⏳ Waiting for user profile creation...');
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          
+          console.log('📝 Creating family group...');
           const familyResult = await FamilyService.createFamily(
             data.user.id,
             familyName || `${firstName}'s Family`
@@ -124,8 +129,9 @@ export const AuthProvider = ({ children }) => {
             console.log('✅ Family created:', familyResult.data.name);
             setFamily(familyResult.data);
           } else {
-            console.error('⚠️ Failed to create family:', familyResult.error);
-            // Don't fail signup if family creation fails
+            console.error('❌ Failed to create family:', familyResult.error);
+            // Throw error to inform user
+            throw new Error(`Family setup failed: ${familyResult.error}. Please contact support or try logging in again.`);
           }
         }
         

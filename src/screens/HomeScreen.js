@@ -10,7 +10,6 @@ import {
   Dimensions,
   ImageBackground,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useHymns } from '../context/SimpleHymnContext';
 import { useAuth } from '../context/AuthContext';
@@ -146,7 +145,7 @@ const HomeScreen = ({ navigation, route }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <View style={styles.container}>
       <StatusBar backgroundColor={theme.colors.primary} barStyle="light-content" translucent={false} />
       <OfflineStatusBar onPress={() => navigation.navigate('OfflineSettings')} />
       
@@ -303,7 +302,7 @@ const HomeScreen = ({ navigation, route }) => {
           </Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -319,8 +318,8 @@ const styles = StyleSheet.create({
     height: 200,
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 20,
-    marginTop: 20,
+    marginHorizontal: 15,
+    marginTop: 15,
     marginBottom: 20,
     borderRadius: 12,
     overflow: 'hidden',

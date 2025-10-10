@@ -23,10 +23,12 @@ import SpotifyAudioHymnsScreen from '../screens/SpotifyAudioHymnsScreen';
 import OfflineSettingsScreen from '../screens/OfflineSettingsScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
 import FamilyManagementScreen from '../screens/FamilyManagementScreen';
+import ResetPasswordScreen from '../screens/ResetPasswordScreen';
 import PlaylistDetailScreen from '../screens/PlaylistDetailScreen';
 
 // Import theme
 import { theme } from '../styles/theme';
+import DeepLinkHandler from '../components/DeepLinkHandler';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -130,6 +132,7 @@ const TabNavigator = () => {
 const AppNavigator = () => {
   return (
     <NavigationContainer>
+      <DeepLinkHandler />
       <Stack.Navigator
         initialRouteName="Splash"
         screenOptions={{
@@ -293,6 +296,14 @@ const AppNavigator = () => {
           name="FamilyManagement" 
           component={FamilyManagementScreen}
           options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen 
+          name="ResetPassword" 
+          component={ResetPasswordScreen}
+          options={{
+            title: 'Reset Password',
             headerShown: false,
           }}
         />

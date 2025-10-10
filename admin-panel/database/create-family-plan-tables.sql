@@ -158,7 +158,7 @@ CREATE POLICY "Family admins can delete invitations"
 -- HELPER FUNCTIONS
 -- ============================================
 
--- Function to generate a unique invitation code
+-- Function to generate a unique invitation code in format CFL-XXXXXX
 CREATE OR REPLACE FUNCTION generate_invitation_code()
 RETURNS VARCHAR(50) AS $$
 DECLARE
@@ -166,8 +166,8 @@ DECLARE
   code_exists BOOLEAN;
 BEGIN
   LOOP
-    -- Generate random 8-character code
-    code := UPPER(SUBSTRING(MD5(RANDOM()::TEXT) FROM 1 FOR 8));
+    -- Generate random 6-character code with CFL- prefix
+    code := 'CFL-' || UPPER(SUBSTRING(MD5(RANDOM()::TEXT) FROM 1 FOR 6));
     
     -- Check if code already exists
     SELECT EXISTS(SELECT 1 FROM family_invitations WHERE invitation_code = code) INTO code_exists;
@@ -315,7 +315,7 @@ COMMENT ON TABLE family_members IS 'Links users to their family groups';
 COMMENT ON TABLE family_invitations IS 'Tracks pending, accepted, and declined family invitations';
 
 COMMENT ON COLUMN families.max_members IS 'Maximum number of members allowed in this family (default: 6 for family plans)';
-COMMENT ON COLUMN family_invitations.invitation_code IS 'Unique 8-character code used to accept the invitation';
+COMMENT ON COLUMN family_invitations.invitation_code IS 'Unique code in format CFL-XXXXXX used to accept the invitation';
 COMMENT ON COLUMN family_invitations.expires_at IS 'Invitation expiration date (typically 7 days from creation)';
 
 -- ============================================

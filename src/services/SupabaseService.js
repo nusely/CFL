@@ -2,8 +2,18 @@ import { supabase, TABLES, SUBSCRIPTION_STATUS, INTERACTION_TYPES } from '../con
 
 class SupabaseService {
   // Authentication methods
-  async signUp(email, password, firstName, lastName, planType = 'individual', familyName = '', subscriptionStatus = SUBSCRIPTION_STATUS.INDIVIDUAL) {
+  async signUp(email, password, firstName, lastName, planType = 'individual', familyName = '') {
     try {
+      // Determine subscription status based on plan type
+      let subscriptionStatus = SUBSCRIPTION_STATUS.INDIVIDUAL;
+      if (planType === 'family') {
+        subscriptionStatus = 'family';
+      } else if (planType === 'premium') {
+        subscriptionStatus = SUBSCRIPTION_STATUS.PREMIUM;
+      }
+
+      console.log(`📝 Signing up user with planType: ${planType}, subscriptionStatus: ${subscriptionStatus}`);
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -11,6 +21,7 @@ class SupabaseService {
           data: {
             first_name: firstName,
             last_name: lastName,
+            subscription_status: subscriptionStatus,
             plan_type: planType,
             family_name: familyName,
           },
@@ -19,22 +30,35 @@ class SupabaseService {
 
       if (error) throw error;
 
-      // Create user profile
+      // Create user profile manually (fallback if trigger fails)
       if (data.user) {
-        const profileResult = await this.createUserProfile(data.user.id, email, firstName, lastName, subscriptionStatus);
+        console.log('✅ Auth user created:', data.user.email);
         
-        if (profileResult.error) {
-          console.error('❌ Failed to create user profile:', profileResult.error);
-          // Don't throw error, just log it - the auth user was created successfully
-          // The database trigger will handle profile creation as backup
-        } else {
-          console.log('✅ User profile created successfully');
+        try {
+          // Try to create profile
+          const profileResult = await this.createUserProfile(
+            data.user.id, 
+            email, 
+            firstName, 
+            lastName, 
+            subscriptionStatus
+          );
+          
+          if (profileResult.error) {
+            console.warn('⚠️ Profile creation failed:', profileResult.error.message);
+            console.log('ℹ️ User can still sign in, profile will be created on first login');
+          } else {
+            console.log('✅ User profile created successfully');
+          }
+        } catch (profileError) {
+          // Don't fail signup if profile creation fails
+          console.warn('⚠️ Profile creation error (non-fatal):', profileError.message);
         }
       }
 
       return { data, error: null };
     } catch (error) {
-      console.error('Sign up error:', error);
+      console.error('❌ Sign up error:', error);
       return { data: null, error };
     }
   }
@@ -81,8 +105,23 @@ class SupabaseService {
   }
 
   // User profile methods
+  // @deprecated - User profiles are now created automatically by database trigger
+  // This method is kept for backward compatibility only
   async createUserProfile(userId, email, firstName, lastName, subscriptionStatus) {
     try {
+      // Check if profile already exists (might be created by trigger)
+      const { data: existingProfile } = await supabase
+        .from(TABLES.USERS)
+        .select('id')
+        .eq('id', userId)
+        .single();
+
+      if (existingProfile) {
+        console.log('✅ User profile already exists (created by trigger)');
+        return { data: existingProfile, error: null };
+      }
+
+      // Create profile with only essential fields
       const { data, error } = await supabase
         .from(TABLES.USERS)
         .insert({
@@ -90,10 +129,15 @@ class SupabaseService {
           email,
           first_name: firstName,
           last_name: lastName,
-          subscription_status: subscriptionStatus,
-        });
+          subscription_status: subscriptionStatus || SUBSCRIPTION_STATUS.INDIVIDUAL,
+        })
+        .select()
+        .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error creating user profile:', error);
+        throw error;
+      }
 
       // Create default user settings
       await this.createUserSettings(userId);
@@ -432,6 +476,8 @@ class SupabaseService {
   }
 
   // User settings
+  // @deprecated - User settings are now created automatically by database trigger
+  // This method is kept for backward compatibility only
   async createUserSettings(userId) {
     try {
       const { data, error } = await supabase

@@ -108,16 +108,30 @@ const SignupScreen = ({ navigation }) => {
                     <MaterialIcons 
                       name="person" 
                       size={32} 
-                      color={planType === 'individual' ? theme.colors.primary : theme.colors.textSecondary} 
+                      color={planType === 'individual' ? '#FFFFFF' : theme.colors.textSecondary} 
                     />
-                    <View style={styles.radioCircle}>
-                      {planType === 'individual' && <View style={styles.radioFilled} />}
+                    <View style={[
+                      styles.radioCircle,
+                      planType === 'individual' && styles.radioCircleSelected
+                    ]}>
+                      {planType === 'individual' && <View style={[
+                        styles.radioFilled,
+                        planType === 'individual' && styles.radioFilledSelected
+                      ]} />}
                     </View>
                   </View>
-                  <Text style={[styles.planTitle, planType === 'individual' && styles.planTitleSelected]}>
+                  <Text style={[
+                    styles.planTitle, 
+                    planType === 'individual' && styles.planTitleSelected
+                  ]}>
                     Individual
                   </Text>
-                  <Text style={styles.planDescription}>Perfect for solo use</Text>
+                  <Text style={[
+                    styles.planDescription,
+                    planType === 'individual' && styles.planDescriptionSelected
+                  ]}>
+                    Perfect for solo use
+                  </Text>
                 </TouchableOpacity>
 
                 {/* Family Plan */}
@@ -132,16 +146,30 @@ const SignupScreen = ({ navigation }) => {
                     <MaterialIcons 
                       name="people" 
                       size={32} 
-                      color={planType === 'family' ? theme.colors.primary : theme.colors.textSecondary} 
+                      color={planType === 'family' ? '#FFFFFF' : theme.colors.textSecondary} 
                     />
-                    <View style={styles.radioCircle}>
-                      {planType === 'family' && <View style={styles.radioFilled} />}
+                    <View style={[
+                      styles.radioCircle,
+                      planType === 'family' && styles.radioCircleSelected
+                    ]}>
+                      {planType === 'family' && <View style={[
+                        styles.radioFilled,
+                        planType === 'family' && styles.radioFilledSelected
+                      ]} />}
                     </View>
                   </View>
-                  <Text style={[styles.planTitle, planType === 'family' && styles.planTitleSelected]}>
+                  <Text style={[
+                    styles.planTitle, 
+                    planType === 'family' && styles.planTitleSelected
+                  ]}>
                     Family
                   </Text>
-                  <Text style={styles.planDescription}>Up to 6 members</Text>
+                  <Text style={[
+                    styles.planDescription,
+                    planType === 'family' && styles.planDescriptionSelected
+                  ]}>
+                    Up to 6 members
+                  </Text>
                   <View style={styles.popularBadge}>
                     <Text style={styles.popularText}>POPULAR</Text>
                   </View>
@@ -404,11 +432,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  radioCircleSelected: {
+    borderColor: '#FFFFFF',
+  },
   radioFilled: {
     width: 10,
     height: 10,
     borderRadius: 5,
     backgroundColor: theme.colors.primary,
+  },
+  radioFilledSelected: {
+    backgroundColor: '#FFFFFF',
   },
   planTitle: {
     ...theme.typography.styles.subtitle,
@@ -417,12 +451,15 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.xs,
   },
   planTitleSelected: {
-    color: theme.colors.primary,
+    color: '#FFFFFF',
   },
   planDescription: {
     ...theme.typography.styles.bodySmall,
     color: theme.colors.textSecondary,
     textAlign: 'center',
+  },
+  planDescriptionSelected: {
+    color: '#F5F5F5', // Off-white/light grey for good contrast
   },
   popularBadge: {
     position: 'absolute',

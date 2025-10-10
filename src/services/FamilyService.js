@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase';
+import EmailService from './EmailService';
 
 /**
  * FamilyService - Manages family subscriptions
@@ -26,7 +27,7 @@ class FamilyService {
           admin_user_id: userId,
           name: familyName,
           plan_type: 'family',
-          subscription_status: 'free',
+          subscription_status: 'family', // Family subscription $9.99/month
         })
         .select()
         .single();
@@ -200,11 +201,37 @@ class FamilyService {
         return { success: false, error: inviteError.message };
       }
 
+      // Get inviter's name for the email
+      const { data: inviterProfile } = await supabase
+        .from('users')
+        .select('first_name, last_name')
+        .eq('id', inviterUserId)
+        .single();
+
+      const inviterName = inviterProfile 
+        ? `${inviterProfile.first_name} ${inviterProfile.last_name}`
+        : 'A family member';
+
+      // Send invitation email
+      const emailResult = await EmailService.sendFamilyInvitation(
+        inviteeEmail,
+        inviterName,
+        family.name,
+        invitationCode,
+        !!existingUser // userExists flag
+      );
+
+      if (!emailResult.success) {
+        console.warn('⚠️ Failed to send invitation email:', emailResult.error);
+        // Don't fail the invitation if email fails
+      }
+
       console.log('✅ Invitation sent successfully. Code:', invitationCode);
       return {
         success: true,
         data: invitation,
         invitationCode,
+        emailSent: emailResult.success,
       };
     } catch (error) {
       console.error('❌ Error in sendInvitation:', error);
@@ -282,6 +309,33 @@ class FamilyService {
         return { success: false, error: 'Invitation has expired' };
       }
 
+      // NEW: Check if user has active individual subscription
+      const { data: userProfile, error: profileError } = await supabase
+        .from('users')
+        .select('subscription_status, subscription_end_date')
+        .eq('id', userId)
+        .single();
+
+      if (profileError) {
+        console.error('❌ Error fetching user profile:', profileError);
+        return { success: false, error: 'Unable to verify your subscription status. Please try again.' };
+      }
+
+      if (userProfile?.subscription_status === 'individual') {
+        console.log('⚠️ User has active individual subscription - blocking family join');
+        const endDate = userProfile.subscription_end_date 
+          ? new Date(userProfile.subscription_end_date).toLocaleDateString()
+          : 'unknown';
+        
+        return {
+          success: false,
+          error: 'ACTIVE_INDIVIDUAL_SUBSCRIPTION',
+          code: 'ACTIVE_INDIVIDUAL_SUBSCRIPTION',
+          subscriptionEndDate: userProfile.subscription_end_date,
+          message: `You have an active individual subscription (renews: ${endDate}).\n\nTo join a family plan:\n1. Cancel your individual subscription in Google Play Store\n2. Wait for it to expire\n3. Return here and use your invitation code to join\n\nYou'll keep premium access through the family plan!`
+        };
+      }
+
       // Check if user is already in a family
       const { data: existingMembership } = await supabase
         .from('family_members')
@@ -305,6 +359,21 @@ class FamilyService {
       if (memberError) {
         console.error('❌ Error adding family member:', memberError);
         return { success: false, error: memberError.message };
+      }
+
+      // Update user's subscription status to 'family'
+      const { error: updateUserError } = await supabase
+        .from('users')
+        .update({
+          subscription_status: 'family',
+          previous_subscription_status: userProfile?.subscription_status || null,
+          subscription_migrated_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
+
+      if (updateUserError) {
+        console.warn('⚠️ Failed to update user subscription status:', updateUserError);
+        // Don't fail the invitation - they're already added to family
       }
 
       // Update invitation status
@@ -591,22 +660,22 @@ class FamilyService {
   }
 
   /**
-   * Generate random invitation code
+   * Generate random invitation code in format CFL-XXXXXX
    */
   static generateInvitationCode() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let code = '';
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       code += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    return code;
+    return `CFL-${code}`;
   }
 
   /**
-   * Validate invitation code format
+   * Validate invitation code format (CFL-XXXXXX)
    */
   static validateInvitationCode(code) {
-    return /^[A-Z0-9]{8}$/.test(code);
+    return /^CFL-[A-Z0-9]{6}$/.test(code);
   }
 }
 
