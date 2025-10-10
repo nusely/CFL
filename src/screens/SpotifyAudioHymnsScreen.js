@@ -197,7 +197,10 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
               audioFile: af.audio_url,
               audio_url: af.audio_url,
               audioType: af.audio_type,
-              audioLabel: af.audio_label || (af.audio_type === 'primary' ? 'Original' : `Version ${af.audio_order}`),
+              audioLabel: af.audio_label || 
+                          (af.audio_type === 'primary' 
+                            ? (af.audio_order === 1 ? 'Original' : `Original ${af.audio_order}`)
+                            : `Version ${af.audio_order}`),
               audioOrder: af.audio_order,
               
               // Metadata
@@ -208,6 +211,20 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
 
         console.log(`✅ Created ${audioHymnEntries.length} audio hymn entries`);
         console.log('📝 Sample entries:', audioHymnEntries.slice(0, 3));
+        
+        // Debug: Check for duplicate titles with same label
+        const titleMap = {};
+        audioHymnEntries.forEach(entry => {
+          const key = `${entry.title}_${entry.audioLabel}`;
+          if (titleMap[key]) {
+            console.warn(`⚠️ DUPLICATE: "${entry.title}" with label "${entry.audioLabel}" appears multiple times!`, {
+              first: titleMap[key],
+              duplicate: entry
+            });
+          } else {
+            titleMap[key] = entry;
+          }
+        });
 
         setAudioHymns(audioHymnEntries);
         setFilteredHymns(audioHymnEntries);
@@ -302,7 +319,11 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
       // Show most played hymns - if no analytics data, show all sorted by collection
       if (mostPlayed.length > 0) {
         const mostPlayedIds = mostPlayed.map(item => item.hymnId);
-        filtered = filtered.filter(hymn => mostPlayedIds.includes(hymn.id));
+        // Use hymnId for comparison (not composite id)
+        filtered = filtered.filter(hymn => {
+          const hymnIdToCheck = hymn.hymnId || hymn.id;
+          return mostPlayedIds.includes(hymnIdToCheck);
+        });
       } else {
         // No analytics yet, show all hymns
         filtered = [...audioHymns].sort((a, b) => {
@@ -316,7 +337,11 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
       // Show recently played hymns - if no recent plays, show all
       if (recentPlays.length > 0) {
         const recentIds = recentPlays.map(item => item.hymnId || item.id || item);
-        filtered = filtered.filter(hymn => recentIds.includes(hymn.id));
+        // Use hymnId for comparison (not composite id)
+        filtered = filtered.filter(hymn => {
+          const hymnIdToCheck = hymn.hymnId || hymn.id;
+          return recentIds.includes(hymnIdToCheck);
+        });
       } else {
         // No recent plays yet, show all hymns
         filtered = [...audioHymns].sort((a, b) => {
@@ -392,15 +417,25 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
 
   const handlePlayAudio = async (hymn) => {
     try {
-      // Use hymnId for comparison if available (for multi-audio entries)
-      const hymnIdForComparison = hymn.hymnId || hymn.id;
-      const currentHymnIdForComparison = currentHymn?.hymnId || currentHymn?.id;
+      // Use FULL ID for comparison (composite ID for multi-audio, original for single)
+      // This ensures each audio version is treated as separate
+      const hymnIdForComparison = hymn.id; // Use composite ID like "37_1" or "37_2"
+      const currentHymnIdForComparison = currentHymn?.id;
       
       if (isPlaying && currentHymnIdForComparison === hymnIdForComparison) {
         await pauseHymn();
       } else if (currentHymnIdForComparison === hymnIdForComparison) {
         await resumeHymn();
       } else {
+        // Playing NEW audio version
+        console.log('🎵 Playing audio:', {
+          id: hymn.id,
+          hymnId: hymn.hymnId,
+          title: hymn.title,
+          audioLabel: hymn.audioLabel,
+          audioUrl: hymn.audioUrl,
+          audioFileId: hymn.audioFileId
+        });
         // Pass audio file ID if available for tracking
         const options = hymn.audioFileId ? { audioFileId: hymn.audioFileId } : undefined;
         await playHymn(hymn, options);
@@ -506,11 +541,9 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
     
     console.log('🎵 Rendering hymn item:', { id: item.id, hymnId: item.hymnId, title: item.title, index });
     
-    // Check if this audio is currently playing
-    // Compare using hymnId if available (for multi-audio entries)
-    const itemIdForComparison = item.hymnId || item.id;
-    const currentIdForComparison = currentHymn?.hymnId || currentHymn?.id;
-    const isCurrentlyPlaying = isPlaying && currentIdForComparison === itemIdForComparison;
+    // Check if THIS SPECIFIC audio version is currently playing
+    // Use full composite ID (37_1 vs 37_2) to differentiate versions
+    const isCurrentlyPlaying = isPlaying && currentHymn?.id === item.id;
     const progress = isCurrentlyPlaying ? getProgress() : 0;
     
     return (
@@ -552,19 +585,25 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
           
           {/* Hymn Info */}
           <View style={styles.hymnInfo}>
-            <Text style={[
-              styles.hymnTitle,
-              isCurrentlyPlaying && styles.playingTitle
-            ]} numberOfLines={1}>
-              {item.title}
-              {item.audioLabel && item.audioLabel !== 'Original' && (
-                <Text style={styles.audioVersionBadge}> • {item.audioLabel}</Text>
+            <View style={styles.titleRow}>
+              <Text style={[
+                styles.hymnTitle,
+                isCurrentlyPlaying && styles.playingTitle
+              ]} numberOfLines={1}>
+                {item.title}
+              </Text>
+              {item.audioLabel && (
+                <View style={[
+                  styles.audioLabelBadge,
+                  item.audioLabel === 'Original' ? styles.originalBadge : styles.versionBadge
+                ]}>
+                  <Text style={styles.audioLabelBadgeText}>{item.audioLabel}</Text>
+                </View>
               )}
-            </Text>
+            </View>
             <View style={styles.hymnMetaRow}>
               <Text style={styles.hymnDetails} numberOfLines={1}>
                 {item.collection} #{item.number}
-                {item.audioLabel && <Text style={styles.audioLabelSubtext}> ({item.audioLabel})</Text>}
               </Text>
               {item.author && (
                 <>
@@ -597,7 +636,12 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
                 style={styles.actionButton}
                 onPress={(e) => {
                   e.stopPropagation();
-                  setSelectedHymnForPlaylist(item);
+                  // Use original hymn ID for playlist (not composite ID)
+                  const hymnForPlaylist = item.hymnId ? {
+                    ...item,
+                    id: item.hymnId, // Use original hymn ID
+                  } : item;
+                  setSelectedHymnForPlaylist(hymnForPlaylist);
                   setShowPlaylistModal(true);
                 }}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -1136,6 +1180,34 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#D3D3D3', // Lighter gray
     marginTop: 2,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 5,
+  },
+  audioLabelBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    marginLeft: 6,
+  },
+  originalBadge: {
+    backgroundColor: 'rgba(29, 185, 84, 0.2)', // Green for original
+    borderWidth: 1,
+    borderColor: 'rgba(29, 185, 84, 0.4)',
+  },
+  versionBadge: {
+    backgroundColor: 'rgba(255, 184, 77, 0.2)', // Orange/gold for versions
+    borderWidth: 1,
+    borderColor: 'rgba(255, 184, 77, 0.4)',
+  },
+  audioLabelBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
   },
   audioVersionBadge: {
     fontSize: 14,
