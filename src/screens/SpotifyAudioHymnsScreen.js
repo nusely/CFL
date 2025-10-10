@@ -896,19 +896,25 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
       }
     ];
 
+    console.log('📊 Rendering category cards:', categories.length, 'Selected:', selectedCategory);
+
     return (
       <View style={styles.categorySection}>
-        <Text style={styles.sectionTitle}>Browse by Collection</Text>
+        <Text style={styles.sectionTitle}>Browse by Category</Text>
         <ScrollView 
-          horizontal 
+          horizontal
+          scrollEnabled={false}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryScroll}
+          contentContainerStyle={styles.categoryContainer}
         >
-          {categories.map((cat) => (
-            <View key={cat.category} style={styles.categoryWrapper}>
-              {renderCategoryCard(cat)}
-            </View>
-          ))}
+          {categories.map((cat) => {
+            console.log('📦 Rendering category card:', cat.category, 'Selected:', cat.category === selectedCategory);
+            return (
+              <View key={cat.category} style={styles.categoryWrapper}>
+                {renderCategoryCard(cat)}
+              </View>
+            );
+          })}
         </ScrollView>
       </View>
     );
@@ -1058,14 +1064,19 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 12,
   },
-  categoryScroll: {
+  categoryContainer: {
+    flexDirection: 'row',
     paddingHorizontal: 20,
+    gap: 12,
+    marginBottom: 20,
+    flexGrow: 1,
   },
   categoryWrapper: {
-    marginRight: 12,
+    flex: 1,
+    minWidth: 100,
   },
   categoryCard: {
-    width: 140,
+    width: '100%',
     height: 100,
     borderRadius: 12,
     overflow: 'hidden',
