@@ -93,3 +93,5 @@ FROM public.users;
 COMMENT ON CONSTRAINT users_subscription_status_check ON public.users IS 
 'Subscription status: individual ($1.99/mo), premium (owner/admin), family ($9.99/mo). No free tier - guests use app without account.';
 
+
+

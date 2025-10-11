@@ -505,3 +505,5 @@ The **User Detail View** feature transforms the admin panel into a powerful user
 
 Time to test it out with real users and see the power of detailed analytics!
 
+
+

@@ -102,3 +102,5 @@ SELECT '✅ Trigger recreated with better error handling' as status;
 -- DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 -- SELECT '⚠️ Trigger DISABLED - App will create profiles manually' as status;
 
+
+

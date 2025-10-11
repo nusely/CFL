@@ -377,3 +377,5 @@ The **User Detail View** is now fully implemented and ready to use!
 
 **Happy Admin Panel-ing!** 👨‍💼✨
 
+
+

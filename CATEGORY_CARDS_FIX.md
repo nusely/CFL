@@ -108,3 +108,5 @@ categoryCard: {
 - ✅ Show selection state correctly
 - ✅ Don't scroll or hide
 
+
+

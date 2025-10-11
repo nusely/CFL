@@ -186,11 +186,16 @@ class PushNotificationService {
 
   // Cleanup listeners
   cleanup() {
-    if (this.notificationListener) {
-      Notifications.removeNotificationSubscription(this.notificationListener);
-    }
-    if (this.responseListener) {
-      Notifications.removeNotificationSubscription(this.responseListener);
+    try {
+      if (this.notificationListener && typeof this.notificationListener.remove === 'function') {
+        this.notificationListener.remove();
+      }
+      if (this.responseListener && typeof this.responseListener.remove === 'function') {
+        this.responseListener.remove();
+      }
+      console.log('✅ Notification listeners cleaned up');
+    } catch (error) {
+      console.warn('⚠️ Error cleaning up notification listeners:', error);
     }
   }
 }

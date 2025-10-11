@@ -61,6 +61,7 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
   const [loadingPlaylists, setLoadingPlaylists] = useState(false);
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [selectedHymnForPlaylist, setSelectedHymnForPlaylist] = useState(null);
+  const [hymnsInPlaylists, setHymnsInPlaylists] = useState(new Set()); // Track which hymns are in playlists
   
   // Animation values - use useRef to persist across renders
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -264,6 +265,7 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
   const loadPlaylists = async () => {
     if (!user) {
       setPlaylists([]);
+      setHymnsInPlaylists(new Set());
       return;
     }
 
@@ -273,33 +275,56 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
         .from('playlists')
         .select(`
           *,
-          playlist_hymns(count)
+          playlist_hymns(hymn_id)
         `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
+      // Collect all hymn IDs that are in any playlist
+      const hymnIdsSet = new Set();
+      data?.forEach(playlist => {
+        playlist.playlist_hymns?.forEach(ph => {
+          if (ph.hymn_id) {
+            hymnIdsSet.add(ph.hymn_id);
+          }
+        });
+      });
+      setHymnsInPlaylists(hymnIdsSet);
+
       const formattedPlaylists = data.map(playlist => ({
         ...playlist,
-        hymnCount: playlist.playlist_hymns?.[0]?.count || 0,
+        hymnCount: playlist.playlist_hymns?.length || 0,
       }));
 
       setPlaylists(formattedPlaylists);
+      console.log('📋 Loaded playlists with hymns:', { 
+        playlistCount: formattedPlaylists.length, 
+        uniqueHymnsInPlaylists: hymnIdsSet.size 
+      });
     } catch (error) {
       console.error('❌ Error loading playlists:', error);
       Alert.alert('Error', 'Failed to load playlists');
+      setHymnsInPlaylists(new Set());
     } finally {
       setLoadingPlaylists(false);
     }
   };
 
-  // Load playlists when tab changes to playlists
+  // Load playlists when user is authenticated (needed for playlist icon state)
   useEffect(() => {
-    if (activeTab === 'playlists') {
+    if (user) {
       loadPlaylists();
     }
-  }, [activeTab, user]);
+  }, [user]);
+  
+  // Reload playlists when returning to app or when tab changes
+  useEffect(() => {
+    if (activeTab === 'playlists' && user) {
+      loadPlaylists();
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     let filtered = audioHymns;
@@ -563,11 +588,33 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
             isCurrentlyPlaying && styles.playingRow,
           ]}
           onPress={() => {
-            // If item has hymnId (from audio files table), use it to fetch full hymn
-            const hymnForDetail = item.hymnId ? {
-              ...item,
-              id: item.hymnId, // Use original hymn ID for detail view
-            } : item;
+            // If item has hymnId (from audio files table), fetch full hymn from hymns list
+            let hymnForDetail = item;
+            
+            if (item.hymnId) {
+              // Find the complete hymn data from hymns list
+              const fullHymn = hymns.find(h => h.id === item.hymnId);
+              if (fullHymn) {
+                hymnForDetail = {
+                  ...fullHymn, // Use complete hymn data (with verses)
+                  audioLabel: item.audioLabel, // Keep audio metadata
+                  audioFileId: item.audioFileId,
+                };
+              } else {
+                // Fallback to item with hymnId as id
+                hymnForDetail = {
+                  ...item,
+                  id: item.hymnId,
+                };
+              }
+            } else if (!item.verses && item.id) {
+              // If no verses, try to find in hymns list
+              const fullHymn = hymns.find(h => h.id === item.id);
+              if (fullHymn) {
+                hymnForDetail = { ...fullHymn, ...item };
+              }
+            }
+            
             navigation.navigate('HymnDetail', { hymn: hymnForDetail });
           }}
         >
@@ -631,28 +678,34 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
           {/* Action Buttons */}
           <View style={styles.hymnActions}>
             {/* Add to Playlist Button */}
-            {user && (
-              <TouchableOpacity
-                style={styles.actionButton}
-                onPress={(e) => {
-                  e.stopPropagation();
-                  // Use original hymn ID for playlist (not composite ID)
-                  const hymnForPlaylist = item.hymnId ? {
-                    ...item,
-                    id: item.hymnId, // Use original hymn ID
-                  } : item;
-                  setSelectedHymnForPlaylist(hymnForPlaylist);
-                  setShowPlaylistModal(true);
-                }}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <MaterialIcons
-                  name="playlist-add"
-                  size={28}
-                  color="#B3B3B3"
-                />
-              </TouchableOpacity>
-            )}
+            {user && (() => {
+              // Check if hymn is already in any playlist
+              const hymnIdToCheck = item.hymnId || item.id;
+              const isInPlaylist = hymnsInPlaylists.has(hymnIdToCheck);
+              
+              return (
+                <TouchableOpacity
+                  style={styles.actionButton}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    // Use original hymn ID for playlist (not composite ID)
+                    const hymnForPlaylist = item.hymnId ? {
+                      ...item,
+                      id: item.hymnId, // Use original hymn ID
+                    } : item;
+                    setSelectedHymnForPlaylist(hymnForPlaylist);
+                    setShowPlaylistModal(true);
+                  }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <MaterialIcons
+                    name={isInPlaylist ? "playlist-add-check" : "playlist-add"}
+                    size={28}
+                    color={isInPlaylist ? "#1DB954" : "#B3B3B3"}
+                  />
+                </TouchableOpacity>
+              );
+            })()}
             
             {/* Play/Pause Button */}
             <TouchableOpacity
@@ -704,6 +757,22 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
         </View>
       </View>
       
+      {/* Clean Search Bar - Only show for hymns tab - MOVED TO TOP */}
+      {activeTab === 'recent' && (
+        <View style={styles.searchContainer}>
+          <View style={styles.searchBar}>
+            <MaterialIcons name="search" size={20} color={theme.colors.textSecondary} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search hymns..."
+              placeholderTextColor={theme.colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        </View>
+      )}
+      
       {/* Tabs */}
       <View style={styles.tabsContainer}>
         <TouchableOpacity
@@ -750,22 +819,6 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
           </Text>
         </TouchableOpacity>
       </View>
-      
-      {/* Clean Search Bar - Only show for hymns tab */}
-      {activeTab === 'recent' && (
-        <View style={styles.searchContainer}>
-          <View style={styles.searchBar}>
-            <MaterialIcons name="search" size={20} color={theme.colors.textSecondary} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search hymns..."
-              placeholderTextColor={theme.colors.textSecondary}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
-        </View>
-      )}
     </View>
   );
 
@@ -990,6 +1043,10 @@ const SpotifyAudioHymnsScreen = ({ navigation, route }) => {
         onClose={() => {
           setShowPlaylistModal(false);
           setSelectedHymnForPlaylist(null);
+          // Reload playlists to update the icon state
+          if (user) {
+            loadPlaylists();
+          }
         }}
         hymn={selectedHymnForPlaylist}
         userId={user?.id}
@@ -1005,12 +1062,12 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: '#121212',
-    paddingTop: 50,
-    paddingBottom: 20,
+    paddingTop: 20, // Reduced from 50 to bring content up
+    paddingBottom: 12, // Reduced from 20
   },
   headerContent: {
     paddingHorizontal: 20,
-    marginBottom: 16,
+    marginBottom: 8, // Reduced from 16
   },
   headerTitleRow: {
     flexDirection: 'row',
@@ -1018,10 +1075,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 26, // Slightly reduced from 28
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginBottom: 4,
+    marginBottom: 2, // Reduced from 4
   },
   headerSubtitle: {
     fontSize: 14,
@@ -1034,6 +1091,7 @@ const styles = StyleSheet.create({
   },
   searchContainer: {
     paddingHorizontal: 20,
+    marginBottom: 8, // Add spacing before tabs
   },
   searchBar: {
     flexDirection: 'row',
@@ -1041,11 +1099,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     borderRadius: 8,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 8, // Reduced by 30% (from 12 to 8)
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15, // Slightly reduced to match smaller search box
     color: '#FFFFFF',
     marginLeft: 12,
   },
@@ -1260,7 +1318,7 @@ const styles = StyleSheet.create({
   tabsContainer: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    marginTop: 16,
+    marginTop: 8, // Reduced from 16 to bring tabs closer
     marginBottom: 8,
     gap: 8,
   },

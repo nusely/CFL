@@ -187,3 +187,5 @@ Your email templates are now configured with beautiful designs and proper deep l
 
 **Last Updated:** January 10, 2025
 
+
+

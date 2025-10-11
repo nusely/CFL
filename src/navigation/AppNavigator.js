@@ -10,6 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SplashScreen from '../screens/SplashScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
+import VerificationCodeScreen from '../screens/VerificationCodeScreen';
+import AccountInUseScreen from '../screens/AccountInUseScreen';
 import HomeScreen from '../screens/HomeScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import HymnDetailScreen from '../screens/HymnDetailScreen';
@@ -29,6 +31,7 @@ import PlaylistDetailScreen from '../screens/PlaylistDetailScreen';
 // Import theme
 import { theme } from '../styles/theme';
 import DeepLinkHandler from '../components/DeepLinkHandler';
+import SessionKickoutHandler from '../components/SessionKickoutHandler';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -133,6 +136,7 @@ const AppNavigator = () => {
   return (
     <NavigationContainer>
       <DeepLinkHandler />
+      <SessionKickoutHandler />
       <Stack.Navigator
         initialRouteName="Splash"
         screenOptions={{
@@ -161,6 +165,16 @@ const AppNavigator = () => {
         <Stack.Screen 
           name="Signup" 
           component={SignupScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen 
+          name="VerificationCode" 
+          component={VerificationCodeScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen 
+          name="AccountInUse" 
+          component={AccountInUseScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen 

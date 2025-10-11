@@ -285,31 +285,31 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid email type' });
     }
 
-    // TODO: Integrate with SendGrid or Resend
-    // For now, we'll use Supabase's built-in email (if configured)
-    // Or you can integrate with SendGrid/Resend here
+    // Send email using Resend
+    const { Resend } = require('resend');
+    const resend = new Resend(process.env.RESEND_API_KEY);
 
-    console.log(`📧 Email would be sent to: ${to}`);
+    console.log(`📧 Sending email to: ${to}`);
     console.log(`Subject: ${template.subject}`);
     
-    // Example with SendGrid (uncomment when ready):
-    /*
-    const sgMail = require('@sendgrid/mail');
-    sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-    
-    await sgMail.send({
-      to,
-      from: 'noreply@cflhymnal.com',
+    const emailResult = await resend.emails.send({
+      from: 'CFL Hymnal <noreply@cflhymnal.com>',
+      to: to,
       subject: template.subject,
       html: template.html,
     });
-    */
 
-    // For now, return success (email template is ready)
+    if (emailResult.error) {
+      console.error('❌ Resend error:', emailResult.error);
+      throw new Error(emailResult.error.message || 'Failed to send email');
+    }
+
+    console.log('✅ Email sent successfully via Resend. ID:', emailResult.id);
+
     return res.status(200).json({ 
       success: true,
       message: 'Email sent successfully',
-      preview: template.subject // For testing
+      emailId: emailResult.id
     });
   } catch (error) {
     console.error('❌ Error sending email:', error);

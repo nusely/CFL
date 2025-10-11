@@ -232,23 +232,39 @@ const HymnDetailScreen = ({ navigation, route }) => {
         // If already downloaded, navigate to Downloads tab
         navigation.navigate('SpotifyAudioHymns', { initialTab: 'downloaded' });
       } else {
+        // If audioFiles not loaded yet, load them first
+        let filesToUse = audioFiles;
+        if (audioFiles.length === 0 && hymn.hasAudio) {
+          console.log('⏳ Audio files not loaded yet, loading now...');
+          try {
+            const files = await HymnAudioService.getAudioFilesForHymn(hymn.id);
+            filesToUse = files;
+            setAudioFiles(files);
+            if (files.length > 0 && !selectedAudio) {
+              setSelectedAudio(files[0]);
+            }
+          } catch (error) {
+            console.error('❌ Error loading audio files for download:', error);
+          }
+        }
+
         // Start download with the correct audio URL
-        // Priority: selectedAudio > audioFiles[0] > hymn properties
+        // Priority: selectedAudio > filesToUse[0] > hymn properties
         let audioUrl = null;
         
         if (selectedAudio?.audio_url) {
           audioUrl = selectedAudio.audio_url;
           console.log('📥 Using selected audio URL:', audioUrl);
-        } else if (audioFiles.length > 0) {
-          audioUrl = audioFiles[0].audio_url;
+        } else if (filesToUse.length > 0) {
+          audioUrl = filesToUse[0].audio_url;
           console.log('📥 Using first audio file URL:', audioUrl);
-        } else if (hymn.audioUrl || hymn.audioFile) {
-          audioUrl = hymn.audioUrl || hymn.audioFile;
+        } else if (hymn.audioUrl || hymn.audioFile || hymn.audio_url) {
+          audioUrl = hymn.audioUrl || hymn.audioFile || hymn.audio_url;
           console.log('📥 Using hymn audio URL:', audioUrl);
         }
 
         if (!audioUrl) {
-          Alert.alert('Error', 'Could not find audio URL for this hymn.');
+          Alert.alert('Error', 'Could not find audio URL for this hymn. Please try again.');
           return;
         }
 
@@ -641,19 +657,7 @@ const HymnDetailScreen = ({ navigation, route }) => {
           )}
         </View>
 
-        {/* Mute/Unmute Button */}
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={toggleMute}
-        >
-          <MaterialIcons
-            name={isMuted ? 'volume-off' : 'volume-up'}
-            size={28}
-            color={isMuted ? theme.colors.textSecondary : theme.colors.primary}
-          />
-        </TouchableOpacity>
-
-        {/* Add to Playlist Button */}
+        {/* Add to Playlist Button - Only for authenticated users */}
         {user && (
           <TouchableOpacity
             style={styles.actionButton}
@@ -666,6 +670,18 @@ const HymnDetailScreen = ({ navigation, route }) => {
             />
           </TouchableOpacity>
         )}
+
+        {/* Mute/Unmute Button */}
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={toggleMute}
+        >
+          <MaterialIcons
+            name={isMuted ? 'volume-off' : 'volume-up'}
+            size={28}
+            color={isMuted ? theme.colors.textSecondary : theme.colors.primary}
+          />
+        </TouchableOpacity>
       </View>
 
       {/* Add to Playlist Modal */}

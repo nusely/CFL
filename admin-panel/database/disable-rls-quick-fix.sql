@@ -31,3 +31,5 @@ WHERE tablename = 'users' AND schemaname = 'public';
 -- fix-rls-policies.sql
 -- =====================================================
 
+
+

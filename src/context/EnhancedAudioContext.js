@@ -78,15 +78,34 @@ export const AudioProvider = ({ children }) => {
     }
   };
 
-  // Load downloaded audios from storage
-  const loadDownloadedAudios = async () => {
+  // Load downloaded audios from storage (user-specific)
+  const loadDownloadedAudios = async (userId = null) => {
     try {
-      const audios = await AsyncStorage.getItem('downloadedAudios');
+      // Get current user if not provided
+      if (!userId) {
+        const { user } = await SupabaseService.getCurrentUser();
+        userId = user?.id;
+      }
+      
+      if (!userId) {
+        console.log('📥 No user logged in, skipping download load');
+        setDownloadedAudios({});
+        return;
+      }
+      
+      // Load downloads for THIS user only
+      const storageKey = `downloadedAudios_${userId}`;
+      const audios = await AsyncStorage.getItem(storageKey);
       if (audios) {
         setDownloadedAudios(JSON.parse(audios));
+        console.log(`📥 Loaded downloads for user: ${userId}`);
+      } else {
+        setDownloadedAudios({});
+        console.log(`📥 No downloads found for user: ${userId}`);
       }
     } catch (error) {
       console.error('Failed to load downloaded audios:', error);
+      setDownloadedAudios({});
     }
   };
 
@@ -120,9 +139,23 @@ export const AudioProvider = ({ children }) => {
   };
 
   // Save downloaded audios to storage
-  const saveDownloadedAudios = async (audios) => {
+  const saveDownloadedAudios = async (audios, userId = null) => {
     try {
-      await AsyncStorage.setItem('downloadedAudios', JSON.stringify(audios));
+      // Get current user if not provided
+      if (!userId) {
+        const { user } = await SupabaseService.getCurrentUser();
+        userId = user?.id;
+      }
+      
+      if (!userId) {
+        console.warn('⚠️ Cannot save downloads: No user logged in');
+        return;
+      }
+      
+      // Save downloads for THIS user only
+      const storageKey = `downloadedAudios_${userId}`;
+      await AsyncStorage.setItem(storageKey, JSON.stringify(audios));
+      console.log(`💾 Saved downloads for user: ${userId}`);
     } catch (error) {
       console.error('Failed to save downloaded audios:', error);
     }
@@ -465,10 +498,7 @@ export const AudioProvider = ({ children }) => {
           [hymn.id]: {
             uri: downloadResult.uri,
             hymn: {
-              id: hymn.id,
-              title: hymn.title,
-              number: hymn.number,
-              collection: hymn.collection,
+              ...hymn, // Store ALL hymn data (verses, author, theme, etc.)
               hasAudio: true,
               audioUrl: audioUrl,
               audioFile: audioUrl,
@@ -479,6 +509,23 @@ export const AudioProvider = ({ children }) => {
         
         setDownloadedAudios(newDownloadedAudios);
         await saveDownloadedAudios(newDownloadedAudios);
+        
+        // Track download in analytics
+        try {
+          const { user } = await SupabaseService.getCurrentUser();
+          console.log('📊 Tracking download - User:', user ? user.id : 'Guest');
+          console.log('📊 Tracking download - Hymn ID:', hymn.id);
+          
+          if (user) {
+            await InteractionTrackingService.trackDownload(user.id, hymn.id);
+            console.log('✅ Download tracked in analytics for user:', user.id, 'hymn:', hymn.id);
+          } else {
+            console.warn('⚠️ Download not tracked: User not authenticated');
+          }
+        } catch (error) {
+          console.error('❌ Failed to track download:', error);
+          console.error('❌ Error details:', JSON.stringify(error, null, 2));
+        }
         
         console.log('✅ Download complete:', hymn.title);
         Alert.alert('Download Complete', 'Audio downloaded for offline use');
@@ -552,6 +599,21 @@ export const AudioProvider = ({ children }) => {
     return hymns;
   };
 
+  // Clear all downloads for current user (e.g., on logout)
+  const clearDownloads = async () => {
+    try {
+      const { user } = await SupabaseService.getCurrentUser();
+      if (user) {
+        const storageKey = `downloadedAudios_${user.id}`;
+        await AsyncStorage.removeItem(storageKey);
+        console.log(`🗑️ Cleared downloads for user: ${user.id}`);
+      }
+      setDownloadedAudios({});
+    } catch (error) {
+      console.error('Failed to clear downloads:', error);
+    }
+  };
+
   // Get progress percentage
   const getProgressPercentage = () => {
     if (playbackDuration === 0) return 0;
@@ -614,6 +676,8 @@ export const AudioProvider = ({ children }) => {
     deleteDownloadedAudio,
     isAudioDownloaded,
     getDownloadedHymns,
+    clearDownloads,
+    loadDownloadedAudios,
     
     // Utility functions
     getProgressPercentage,

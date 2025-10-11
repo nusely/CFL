@@ -101,3 +101,5 @@ WHERE contype = 'f'
 -- Success message
 SELECT '✅ Complete fix applied! Reload app and sign in again.' as result;
 
+
+

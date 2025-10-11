@@ -76,3 +76,5 @@ WHERE tablename = 'users';
 -- =====================================================
 SELECT '✅ RLS policies fixed! Try signup now.' as result;
 
+
+

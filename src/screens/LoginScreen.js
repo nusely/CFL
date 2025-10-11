@@ -18,7 +18,7 @@ import { supabase } from '../config/supabase';
 import { theme } from '../styles/theme';
 
 const LoginScreen = ({ navigation }) => {
-  const { signIn, loading } = useAuth();
+  const { signIn, completeSignInAfterVerification, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -78,6 +78,26 @@ const LoginScreen = ({ navigation }) => {
       setTimeout(() => {
         navigation.replace('Main');
       }, 1000);
+    } else if (result.requiresVerification) {
+      // Active session detected - show verification screen
+      console.log('⚠️ Verification required, navigating to verification screen...');
+      
+      navigation.navigate('VerificationCode', {
+        userId: result.userId,
+        email: result.email,
+        onVerificationSuccess: async () => {
+          // Complete the sign-in after successful verification
+          const completeResult = await completeSignInAfterVerification(result.email, result.password);
+          
+          if (completeResult.success) {
+            console.log('✅ Sign-in completed after verification');
+            navigation.replace('Main');
+          } else {
+            Alert.alert('Error', 'Failed to complete sign-in. Please try again.');
+            navigation.goBack();
+          }
+        },
+      });
     } else {
       Alert.alert('Login Failed', result.error || 'Please check your credentials');
     }

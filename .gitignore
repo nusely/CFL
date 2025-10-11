@@ -137,3 +137,20 @@ out/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Audio files (stored on Cloudflare R2, not in repo)
+audio-files/*.mp3
+audio-files/*.wav
+audio-files/*.m4a
+*.mp3
+*.wav
+*.m4a
+
+# Large data files
+hymns data/
+Hymns_.json
+
+# Documentation files (reduce repo size)
+*.md
+!README.md
+!DEVELOPMENT.md

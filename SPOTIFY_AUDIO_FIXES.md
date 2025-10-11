@@ -40,7 +40,7 @@ filtered = filtered.filter(hymn => {
    - Secondary files → "Version 2", "Version 3", etc.
 
 2. **Added Debug Logging**:
-   ```javascript
+```javascript
    // Warns if same title + label appears multiple times
    console.warn(`⚠️ DUPLICATE: "${entry.title}" with label "${entry.audioLabel}"`);
    ```

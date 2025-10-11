@@ -40,11 +40,8 @@ const FamilyManagementScreen = ({ navigation }) => {
     try {
       setLoading(true);
       
-      // Load family members
-      const membersResult = await FamilyService.getFamilyMembers(family.id);
-      if (membersResult.success) {
-        setMembers(membersResult.data || []);
-      }
+      // Load family members from the family object (already loaded in AuthContext)
+      setMembers(family.members || []);
       
       // Load invitations if admin
       if (family.isAdmin) {
@@ -58,7 +55,7 @@ const FamilyManagementScreen = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  }, [family?.id, family?.isAdmin]);
+  }, [family?.id, family?.isAdmin, family?.members]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

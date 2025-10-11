@@ -164,7 +164,15 @@ class FamilyService {
         if (existing.status === 'accepted') {
           return { success: false, error: 'User is already a family member' };
         }
-        return { success: false, error: 'Invitation already sent to this email' };
+        
+        // If invitation is pending, delete it and allow a new one to be sent
+        // This enables "resend invitation" functionality
+        console.log('⚠️ Pending invitation exists. Canceling old invitation to resend...');
+        await supabase
+          .from('family_invitations')
+          .delete()
+          .eq('id', existing.id);
+        console.log('✅ Old invitation canceled. Creating new one...');
       }
 
       // Generate invitation code

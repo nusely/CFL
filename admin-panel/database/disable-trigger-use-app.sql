@@ -39,3 +39,5 @@ WHERE pu.id IS NULL;
 
 SELECT '📱 Now test signup in your app - it should work!' as next_step;
 
+
+

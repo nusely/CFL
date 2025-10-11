@@ -28,3 +28,5 @@ WHERE table_name = 'notification_campaigns'
 ORDER BY ordinal_position;
 
 
+
+
